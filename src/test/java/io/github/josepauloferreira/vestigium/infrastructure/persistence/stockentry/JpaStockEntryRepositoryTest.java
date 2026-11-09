@@ -349,11 +349,11 @@ class JpaStockEntryRepositoryTest {
               .schemas(schema)
               .defaultSchema(schema)
               .load();
-      assertThat(latest.migrate().migrationsExecuted).isEqualTo(3);
+      assertThat(latest.migrate().migrationsExecuted).isEqualTo(4);
       assertThat(latest.info().applied())
           .filteredOn(info -> info.getVersion() != null)
           .extracting(info -> info.getVersion().toString())
-          .containsExactly("1", "2", "3", "4");
+          .containsExactly("1", "2", "3", "4", "5");
       assertThat(latest.migrate().migrationsExecuted).isZero();
       assertThat(
               jdbc.queryForMap("SELECT id, name, unit FROM " + schema + ".items WHERE id = ?", id))

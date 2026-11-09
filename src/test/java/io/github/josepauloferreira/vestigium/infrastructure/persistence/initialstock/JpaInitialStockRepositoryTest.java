@@ -144,7 +144,7 @@ class JpaInitialStockRepositoryTest {
               .schemas(schema)
               .defaultSchema(schema)
               .load();
-      assertThat(latest.migrate().migrationsExecuted).isEqualTo(1);
+      assertThat(latest.migrate().migrationsExecuted).isEqualTo(2);
       assertThat(
               jdbc.queryForObject(
                   "SELECT quantity FROM " + schema + ".stock_entry_lines WHERE entry_id=?",
