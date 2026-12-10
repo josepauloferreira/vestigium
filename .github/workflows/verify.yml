@@ -20,15 +20,23 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Java and Maven cache
+      - name: Set up Java
         uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
         with:
           distribution: temurin
           java-version-file: .java-version
-          cache: maven
-          cache-dependency-path: |
-            pom.xml
-            .mvn/wrapper/maven-wrapper.properties
+
+      # restore-keys reuses the previous cache when pom.xml changes, so only new
+      # artifacts are downloaded; a cold cache hits Maven Central rate limits (429).
+      - name: Maven cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ hashFiles('pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            maven-${{ runner.os }}-
 
       - name: Show tool versions
         run: |
@@ -36,4 +44,5 @@ jobs:
           ./mvnw --version
 
       - name: Verify project
-        run: ./mvnw -B --no-transfer-progress verify
+        # Retry downloads that Maven Central throttles instead of failing the build.
+        run: ./mvnw -B --no-transfer-progress -Daether.connector.http.retryHandler.count=5 -Daether.connector.http.retryHandler.serviceUnavailable=429,503 verify
