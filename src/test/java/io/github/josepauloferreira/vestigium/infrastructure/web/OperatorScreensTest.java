@@ -46,6 +46,7 @@ class OperatorScreensTest {
   @Autowired private WebApplicationContext context;
   @Autowired private StockQueries queries;
   @Autowired private ForemanService foremen;
+  @Autowired private io.github.josepauloferreira.vestigium.application.movement.StockService stock;
 
   private MockMvc mvc;
   private String itemName;
@@ -345,6 +346,38 @@ class OperatorScreensTest {
   }
 
   @Test
+  void minimumsTableSuggestsFromNinetyDaysOfUse() throws Exception {
+    var now = java.time.Instant.now();
+    var opening = now.minus(java.time.Duration.ofDays(200));
+    var used = now.minus(java.time.Duration.ofDays(10));
+    stock.record(
+        io.github.josepauloferreira.vestigium.domain.movement.Movement.initialStock(
+            io.github.josepauloferreira.vestigium.domain.movement.Movement.Line.of(
+                itemId(), new BigDecimal("100")),
+            opening,
+            opening,
+            null));
+    stock.record(
+        io.github.josepauloferreira.vestigium.domain.movement.Movement.exit(
+            new io.github.josepauloferreira.vestigium.domain.foreman.ForemanId(foremanId),
+            java.util.List.of(
+                io.github.josepauloferreira.vestigium.domain.movement.Movement.Line.of(
+                    itemId(), new BigDecimal("9"))),
+            used,
+            used,
+            null));
+
+    // 9 used in 90 days = 0.1 per day: 3 for 30 days of cover, 5 for 45 (4.5 rounded up).
+    mvc.perform(get("/itens/minimos").param("q", itemName).with(OPERATOR))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("data-suggested=\"3\"")));
+    mvc.perform(get("/itens/minimos").param("q", itemName).param("cobertura", "45").with(OPERATOR))
+        .andExpect(content().string(containsString("data-suggested=\"5\"")));
+    mvc.perform(get("/itens/" + itemId().value()).with(OPERATOR))
+        .andExpect(content().string(containsString("sugerido 3 para 30 dias de uso")));
+  }
+
+  @Test
   void importPreviewThenConfirm() throws Exception {
     String boots = "BOTA IMPORTADA " + UUID.randomUUID().toString().substring(0, 8);
     byte[] xlsx =
@@ -394,6 +427,8 @@ class OperatorScreensTest {
           "/itens?repor=true",
           "/itens/minimos",
           "/itens/minimos?categoria=x",
+          "/itens/minimos?cobertura=45",
+          "/itens/minimos?cobertura=7",
           "/inicio",
           "/relatorios",
           "/relatorios?todos=true",

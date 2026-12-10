@@ -26,9 +26,20 @@
         <option value="">Todas as categorias</option>
         <option th:each="c : ${categories}" th:value="${c}" th:text="${c}" th:selected="${c == categoria}">EPI</option>
       </select>
+      <input type="hidden" name="cobertura" th:value="${cobertura}">
       <noscript><button class="btn" type="submit">Filtrar</button></noscript>
       <div class="end caption tnum" th:text="${#lists.size(items)} + (${#lists.size(items) == 1} ? ' item' : ' itens')">38 itens</div>
     </form>
+
+    <div class="suggest-bar">
+      <span class="label-inline">Sugestão para</span>
+      <nav class="segmented" aria-label="Dias de cobertura">
+        <a th:each="d : ${coverChoices}" th:href="@{/itens/minimos(q=${q},categoria=${categoria},cobertura=${d})}" th:text="${d} + ' dias'" th:attrappend="aria-current=${d == cobertura} ? 'page'">30 dias</a>
+      </nav>
+      <span class="label-inline">de uso</span>
+      <button type="button" class="btn btn-sm suggest-fill" data-fill-suggestions th:disabled="${#maps.isEmpty(suggestions)}">Usar sugestões nos campos vazios</button>
+    </div>
+    <p class="callout suggest-help">Escolha quantos dias o mínimo deve cobrir: o tempo de comprar e receber, mais uma folga. Sugerido = uso médio por dia nos últimos <span th:text="${historyDays}">90</span> dias × esses dias, arredondado para cima. Só aparece para itens com <span th:text="${historyDays}">90</span> dias de registro e alguma saída.</p>
 
     <div th:if="${#lists.isEmpty(items)}" class="empty">
       <svg class="icon icon-20"><use href="#i-search"/></svg>
@@ -40,19 +51,22 @@
     <form th:unless="${#lists.isEmpty(items)}" th:action="@{/itens/minimos}" method="post">
       <input type="hidden" name="q" th:value="${q}">
       <input type="hidden" name="categoria" th:value="${categoria}">
+      <input type="hidden" name="cobertura" th:value="${cobertura}">
       <div class="table-wrap">
       <table class="table table-compact minimums">
-        <thead><tr><th>Item</th><th>Categoria</th><th class="num">Saldo</th><th class="unit"><span class="sr-only">Unidade</span></th><th class="num">Mínimo</th></tr></thead>
+        <thead><tr><th>Item</th><th>Categoria</th><th class="num">Saldo</th><th class="unit"><span class="sr-only">Unidade</span></th><th class="num" th:title="'Uso de ' + ${cobertura} + ' dias'">Sugerido</th><th class="num">Mínimo</th></tr></thead>
         <tbody>
         <tr th:each="item : ${items}" th:with="key=${item.id().value().toString()}">
           <td><label th:for="'m-' + ${key}" th:text="${item.name()}">Luva</label></td>
           <td class="muted" th:text="${item.category()}">EPI</td>
           <td class="num" th:classappend="${item.balance().signum() == 0} ? 'zero'" th:text="${@fmt.qty(item.balance())}">10</td>
           <td class="unit" th:text="${@fmt.unitFor(item.balance(), item.unit())}">pares</td>
+          <td class="num" th:text="${suggestions.get(key) != null} ? ${suggestions.get(key)} : '—'" th:classappend="${suggestions.get(key) == null} ? 'faint'">12</td>
           <td class="num">
             <span class="qty-input">
               <input th:id="'m-' + ${key}" th:name="${field} + ${key}" inputmode="decimal" autocomplete="off" placeholder="—"
                      th:value="${typed != null and typed.containsKey(key)} ? ${typed.get(key)} : (${item.minimumStock() != null} ? ${@fmt.qty(item.minimumStock())} : '')"
+                     th:attr="data-suggested=${suggestions.get(key)}"
                      th:attrappend="aria-invalid=${key == invalidKey} ? 'true',autofocus=${key == invalidKey} ? 'autofocus'">
               <span class="qty-unit" th:text="${@fmt.units(item.unit())}">pares</span>
             </span>

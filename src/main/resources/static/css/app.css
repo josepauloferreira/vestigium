@@ -299,6 +299,10 @@ tr.row-error td.msg { color: var(--out-text); }
 .qty-unit { min-width: 4.5em; font-size: .8125rem; color: var(--text-2); text-align: left; }
 .field-error { margin: 4px 0 0; font-size: .75rem; line-height: 1rem; color: var(--out-text); }
 .minimums label { font-weight: 400; }
+.suggest-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin: 4px 0 6px; }
+.suggest-bar .suggest-fill { margin-left: auto; }
+.suggest-help { max-width: 80ch; margin: 0 0 12px; }
+.label-inline { font-size: .8125rem; font-weight: 600; }
 .title-tag { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
 /* ---------- Entry (Lançar) ---------- */
