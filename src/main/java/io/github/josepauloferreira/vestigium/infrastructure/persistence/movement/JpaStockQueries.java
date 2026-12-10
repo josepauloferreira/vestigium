@@ -20,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class JpaStockQueries implements StockQueries {
   private static final String ITEM_BALANCES =
-      "SELECT i.id, i.name, i.unit, i.category, COALESCE(SUM(l.delta), 0)"
+      "SELECT i.id, i.name, i.unit, i.category, COALESCE(SUM(l.delta), 0), i.minimum_stock"
           + " FROM items i LEFT JOIN movement_lines l ON l.item_id = i.id ";
 
   // Same-instant ties: the opening first, then by recording time.
@@ -142,7 +142,8 @@ public class JpaStockQueries implements StockQueries {
         (String) c[1],
         PhysicalUnit.valueOf((String) c[2]),
         (String) c[3],
-        (BigDecimal) c[4]);
+        (BigDecimal) c[4],
+        (BigDecimal) c[5]);
   }
 
   private static String escapeLike(String text) {

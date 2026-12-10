@@ -66,6 +66,7 @@ public interface JournalQueries {
   record Overview(
       long items,
       long zeroItems,
+      long restockItems,
       long movementsToday,
       long movementsWeek,
       List<Consumption> topExits,

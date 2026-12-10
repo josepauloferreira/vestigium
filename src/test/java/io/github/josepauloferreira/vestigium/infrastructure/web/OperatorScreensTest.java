@@ -181,6 +181,67 @@ class OperatorScreensTest {
   }
 
   @Test
+  void operatorSetsMinimumsAndTheItemShowsUpForRestock() throws Exception {
+    mvc.perform(record("ENTRY", "3")).andExpect(status().is3xxRedirection());
+
+    mvc.perform(
+            post("/itens/" + itemId().value() + "/minimo")
+                .with(OPERATOR)
+                .with(csrf())
+                .param("minimo", "1.5"))
+        .andExpect(redirectedUrl("/itens/" + itemId().value()))
+        .andExpect(flash().attribute("minimumError", containsString("use vírgula")));
+    mvc.perform(
+            post("/itens/" + itemId().value() + "/minimo")
+                .with(OPERATOR)
+                .with(csrf())
+                .param("minimo", "3"))
+        .andExpect(flash().attribute("message", "Estoque mínimo: 3\u00a0pares"));
+
+    mvc.perform(get("/itens?repor=true").with(VIEWER))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString(itemName)));
+    mvc.perform(get("/itens/" + itemId().value()).with(VIEWER))
+        .andExpect(content().string(containsString("Alterações do cadastro")))
+        .andExpect(content().string(containsString("sem mínimo")))
+        .andExpect(content().string(containsString("operador")))
+        .andExpect(content().string(not(containsString("minimum-form"))));
+    mvc.perform(get("/inicio").with(VIEWER))
+        .andExpect(content().string(containsString("Para repor")));
+
+    String field = "minimo_" + itemId().value();
+    mvc.perform(get("/itens/minimos").with(OPERATOR).param("q", itemName))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString(field)));
+    mvc.perform(
+            post("/itens/minimos")
+                .with(OPERATOR)
+                .with(csrf())
+                .param("q", itemName)
+                .param(field, "x"))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString(itemName + ": número inválido")))
+        .andExpect(content().string(containsString("aria-invalid=\"true\"")));
+    mvc.perform(
+            post("/itens/minimos")
+                .with(OPERATOR)
+                .with(csrf())
+                .param("q", itemName)
+                .param(field, "2"))
+        .andExpect(flash().attribute("message", "1 mínimo salvo"));
+    assertThat(queries.itemByName(itemName).orElseThrow().minimumStock()).isEqualByComparingTo("2");
+    assertThat(queries.itemByName(itemName).orElseThrow().needsRestock()).isFalse();
+
+    mvc.perform(get("/itens/minimos").with(VIEWER)).andExpect(status().isForbidden());
+    mvc.perform(
+            post("/itens/" + itemId().value() + "/minimo")
+                .with(VIEWER)
+                .with(csrf())
+                .param("minimo", "9"))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
   void importPreviewThenConfirm() throws Exception {
     String boots = "BOTA IMPORTADA " + UUID.randomUUID().toString().substring(0, 8);
     byte[] xlsx =
@@ -227,6 +288,9 @@ class OperatorScreensTest {
           "/movimentos/novo?type=ADJUSTMENT&item=x&quantity=2&direction=%2B",
           "/itens/" + itemId().value(),
           "/itens?categoria=x&zerados=true",
+          "/itens?repor=true",
+          "/itens/minimos",
+          "/itens/minimos?categoria=x",
           "/inicio",
           "/movimentos",
           "/movimentos?tipo=EXIT&de=2026-01-01&ate=2026-12-31&pagina=1",

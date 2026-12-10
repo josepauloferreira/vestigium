@@ -8,6 +8,7 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
@@ -26,14 +27,21 @@ class ItemEntity {
 
   private String category;
 
+  private BigDecimal minimumStock;
+
   ItemEntity(Item item) {
     id = item.id().value();
     name = item.name();
     unit = item.unit();
     category = item.category();
+    minimumStock = item.minimumStock();
+  }
+
+  void update(Item item) {
+    minimumStock = item.minimumStock();
   }
 
   Item toDomain() {
-    return new Item(new ItemId(id), name, unit, category);
+    return new Item(new ItemId(id), name, unit, category, minimumStock);
   }
 }

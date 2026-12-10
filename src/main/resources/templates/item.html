@@ -34,6 +34,24 @@
         <dd><span th:text="${@fmt.qtyUnit(activity.exits(), item.unit())}">6 pares</span>
           <span class="faint" th:if="${activity.withdrawals() > 0}" th:text="'· ' + ${activity.withdrawals()} + (${activity.withdrawals() == 1} ? ' retirada' : ' retiradas')">· 2 retiradas</span></dd>
         <dt>Entradas em 30 dias</dt><dd th:text="${@fmt.qtyUnit(activity.entries(), item.unit())}">0 pares</dd>
+        <dt>Estoque mínimo</dt>
+        <dd>
+          <th:block sec:authorize="!hasRole('OPERATOR')">
+            <span th:if="${item.minimumStock() != null}" th:text="${@fmt.qtyUnit(item.minimumStock(), item.unit())}">5 pares</span>
+            <span th:if="${item.minimumStock() == null}" class="faint">não definido</span>
+          </th:block>
+          <form sec:authorize="hasRole('OPERATOR')" class="minimum-form" th:action="@{/itens/{id}/minimo(id=${item.id().value()})}" method="post">
+            <span class="qty-input">
+              <input id="minimo" name="minimo" inputmode="decimal" autocomplete="off" aria-label="Estoque mínimo"
+                     th:value="${minimumTyped != null} ? ${minimumTyped} : (${item.minimumStock() != null} ? ${@fmt.qty(item.minimumStock())} : '')"
+                     th:attrappend="aria-invalid=${minimumError != null} ? 'true'" placeholder="—">
+              <span class="qty-unit" th:text="${@fmt.units(item.unit())}">pares</span>
+            </span>
+            <button type="submit" class="btn btn-sm">Salvar</button>
+          </form>
+          <span class="restock-flag" th:if="${item.needsRestock()}"><svg class="icon icon-12" aria-hidden="true"><use href="#i-circle-alert"/></svg>no mínimo ou abaixo: repor</span>
+          <p class="field-error" th:if="${minimumError}" th:text="${minimumError}" role="alert">erro</p>
+        </dd>
       </dl>
     </div>
 
@@ -61,6 +79,22 @@
       </tbody>
     </table>
     </div>
+
+    <th:block th:unless="${#lists.isEmpty(changes)}">
+      <div class="section-head"><h2>Alterações do cadastro</h2><span class="caption">quem mudou o quê</span></div>
+      <table class="table table-compact">
+        <thead><tr><th>Data</th><th>Campo</th><th>Antes</th><th>Depois</th><th>Por</th></tr></thead>
+        <tbody>
+        <tr th:each="c : ${changes}">
+          <td class="date" th:text="${@fmt.when(c.at())}">hoje 14:32</td>
+          <td th:text="${c.field()}">Estoque mínimo</td>
+          <td class="muted tnum" th:text="${c.from()}">sem mínimo</td>
+          <td class="tnum" th:text="${c.to()}">5 pares</td>
+          <td class="muted" th:text="${c.by()}">jose</td>
+        </tr>
+        </tbody>
+      </table>
+    </th:block>
   </div></main>
 </div>
 </body>

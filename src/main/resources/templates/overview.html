@@ -30,6 +30,11 @@
         <dd><a th:href="@{/itens(zerados=true)}" th:classappend="${overview.zeroItems() == 0} ? 'is-zero' : 'is-warn'" th:text="${overview.zeroItems()}">0</a>
           <span class="caption" th:text="'de ' + ${overview.items()}">de 175</span></dd>
       </div>
+      <div>
+        <dt>Para repor</dt>
+        <dd><a th:href="@{/itens(repor=true)}" th:classappend="${overview.restockItems() == 0} ? 'is-zero' : 'is-warn'" th:text="${overview.restockItems()}">0</a>
+          <span class="caption">no mínimo ou abaixo</span></dd>
+      </div>
     </dl>
 
     <div class="split">
