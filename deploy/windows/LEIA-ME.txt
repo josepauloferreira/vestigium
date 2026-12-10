@@ -1,0 +1,47 @@
+VESTIGIUM - controle de estoque
+================================
+
+INSTALAR (uma vez, sem precisar de administrador)
+1. Extraia este .zip numa pasta qualquer (ex.: Downloads\vestigium-kit).
+2. Dê dois cliques em Instalar.bat.
+3. Ele baixa o Java e o PostgreSQL (confere a assinatura de cada arquivo),
+   cria o banco e pede duas senhas (mínimo 8 caracteres):
+   - operador: você, que lança e consulta;
+   - consulta: o chefe, que só consulta.
+4. No fim abre o navegador em http://127.0.0.1:8080.
+   Se o Windows perguntar sobre o firewall para o Java, permita em
+   "redes privadas". Sem isso o chefe não consegue abrir pela rede; se
+   não tiver permissão, peça à TI para liberar a porta 8080.
+
+Tudo fica em C:\Users\<você>\Vestigium:
+  app\      o programa
+  dados\    o banco de dados (NÃO apague)
+  backups\  cópias automáticas
+  logs\     registros para investigar problemas
+  .env      senhas (só o seu usuário do Windows consegue ler)
+
+USO DIÁRIO
+- O Vestigium inicia sozinho quando você entra no Windows.
+- Atalho "Vestigium" na área de trabalho: inicia (se preciso) e abre o navegador.
+- O chefe abre http://<IP do seu PC>:8080 e entra com o usuário "consulta".
+  O IP aparece no fim da instalação. Seu PC precisa estar ligado.
+
+BACKUP
+- Todo dia, na primeira vez que o Vestigium inicia, é feito um backup em
+  Vestigium\backups. Ficam os 60 mais recentes.
+- Backup manual: clique com o botão direito em scripts\backup.ps1 >
+  "Executar com o PowerShell".
+- ATENÇÃO: os backups ficam no mesmo disco. Se o disco do PC estragar,
+  dados e backups se perdem juntos. Copie a pasta backups para um pen
+  drive ou para a nuvem de vez em quando (uma vez por semana é um bom hábito).
+
+RESTAURAR UM BACKUP (substitui todos os dados atuais)
+  Abra o PowerShell na pasta Vestigium\scripts e rode:
+  powershell -ExecutionPolicy Bypass -File restaurar.ps1 -Arquivo ..\backups\<arquivo>.dump
+  Ele faz uma cópia de segurança dos dados atuais antes de restaurar.
+
+ATUALIZAR PARA UMA VERSÃO NOVA
+  Extraia o kit novo e rode Instalar.bat de novo. Dados e senhas são mantidos.
+
+PARAR
+  scripts\parar.ps1 (botão direito > Executar com o PowerShell).
