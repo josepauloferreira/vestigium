@@ -49,6 +49,18 @@ docker compose up -d postgres
 ./mvnw spring-boot:run        # open http://127.0.0.1:8080
 ```
 
+## Install on Windows (work PC)
+
+`deploy/windows/montar-kit.sh` builds `target/kit/vestigium-kit-<version>.zip`, which is also attached to each GitHub release.
+On the Windows PC, extract it and double-click `Instalar.bat`. No administrator rights are needed. The installer:
+
+- downloads a Java 25 runtime and PostgreSQL 18 and checks both against pinned SHA-256 hashes;
+- creates a local database on port 5433 that accepts connections from this PC only;
+- asks for the two login passwords and stores them in `.env`, readable only by that Windows user;
+- adds a Startup shortcut, so the app starts when the user logs in. The first start of each day takes a `pg_dump` backup (the 60 newest are kept).
+
+`LEIA-ME.txt` in the kit explains daily use, backups, restore and updates in Portuguese. The scripts target Windows PowerShell 5.1.
+
 ## Screens
 
 Pages are server-rendered (Thymeleaf + Pico CSS), in Brazilian Portuguese:
