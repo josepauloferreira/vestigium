@@ -1,9 +1,11 @@
 package io.github.josepauloferreira.vestigium.domain.foreman;
 
+import io.github.josepauloferreira.vestigium.domain.Names;
 import java.util.Objects;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 
+/** A person responsible for exits and returns. Different foremen may share a name. */
 @Getter
 @Accessors(fluent = true)
 public final class Foreman {
@@ -12,10 +14,11 @@ public final class Foreman {
 
   public Foreman(ForemanId id, String name) {
     this.id = Objects.requireNonNull(id, "Foreman ID is required");
-    this.name = Objects.requireNonNull(name, "Foreman name is required");
-    if (name.isBlank()) {
-      throw new IllegalArgumentException("Foreman name must not be blank");
-    }
+    this.name = Names.require(name, "Nome do encarregado");
+  }
+
+  public static Foreman create(String name) {
+    return new Foreman(ForemanId.newId(), name);
   }
 
   @Override

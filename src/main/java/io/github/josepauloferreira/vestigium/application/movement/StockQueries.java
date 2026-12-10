@@ -1,0 +1,39 @@
+package io.github.josepauloferreira.vestigium.application.movement;
+
+import io.github.josepauloferreira.vestigium.domain.item.ItemId;
+import io.github.josepauloferreira.vestigium.domain.item.PhysicalUnit;
+import io.github.josepauloferreira.vestigium.domain.movement.AdjustmentReason;
+import io.github.josepauloferreira.vestigium.domain.movement.MovementId;
+import io.github.josepauloferreira.vestigium.domain.movement.MovementType;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+
+/** Read models for screens and reports, computed from the movement ledger. */
+public interface StockQueries {
+
+  /** Items whose name contains {@code search} (ignoring case and accents), ordered by name. */
+  List<ItemBalance> items(String search);
+
+  Optional<ItemBalance> item(ItemId id);
+
+  /** Every line of the item in chronological order, with the balance after each one. */
+  List<HistoryEntry> history(ItemId id);
+
+  record ItemBalance(ItemId id, String name, PhysicalUnit unit, BigDecimal balance) {}
+
+  record HistoryEntry(
+      MovementId movementId,
+      MovementType type,
+      Instant occurredAt,
+      Instant recordedAt,
+      String foremanName,
+      AdjustmentReason adjustmentReason,
+      String note,
+      MovementId reverses,
+      boolean reversed,
+      BigDecimal delta,
+      BigDecimal unitPrice,
+      BigDecimal balanceAfter) {}
+}

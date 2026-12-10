@@ -7,4 +7,8 @@ public record ForemanId(UUID value) {
   public ForemanId {
     Objects.requireNonNull(value, "Foreman ID is required");
   }
+
+  public static ForemanId newId() {
+    return new ForemanId(UUID.randomUUID());
+  }
 }

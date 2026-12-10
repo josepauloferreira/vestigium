@@ -1,62 +1,41 @@
 package io.github.josepauloferreira.vestigium.infrastructure.persistence.foreman;
 
-import io.github.josepauloferreira.vestigium.application.foreman.DuplicateForemanIdException;
 import io.github.josepauloferreira.vestigium.application.foreman.ForemanRepository;
 import io.github.josepauloferreira.vestigium.domain.foreman.Foreman;
 import io.github.josepauloferreira.vestigium.domain.foreman.ForemanId;
-import jakarta.persistence.EntityExistsException;
-import java.util.Objects;
+import jakarta.persistence.EntityManager;
+import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
-import org.hibernate.NonUniqueObjectException;
-import org.hibernate.exception.ConstraintViolationException;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 @Repository
+@Transactional
 @RequiredArgsConstructor
 public class JpaForemanRepository implements ForemanRepository {
-
-  private final SpringDataForemanRepository repository;
-
-  private static boolean isDuplicateIdentity(Throwable exception) {
-    for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
-      if (cause instanceof EntityExistsException) {
-        return true;
-      }
-
-      if (cause instanceof NonUniqueObjectException duplicate
-          && ForemanEntity.class.getName().equals(duplicate.getEntityName())) {
-        return true;
-      }
-
-      if (cause instanceof ConstraintViolationException violation
-          && "23505".equals(violation.getSQLState())
-          && "foremen_pkey".equals(violation.getConstraintName())) {
-        return true;
-      }
-    }
-    return false;
-  }
+  private final EntityManager entityManager;
 
   @Override
   public void insert(Foreman foreman) {
-    Objects.requireNonNull(foreman, "Foreman is required");
-
-    try {
-      repository.saveAndFlush(new ForemanEntity(foreman));
-    } catch (DataIntegrityViolationException exception) {
-      if (isDuplicateIdentity(exception)) {
-        throw new DuplicateForemanIdException(foreman.id(), exception);
-      }
-
-      throw exception;
-    }
+    entityManager.persist(new ForemanEntity(foreman));
+    entityManager.flush();
   }
 
   @Override
+  @Transactional(readOnly = true)
   public Optional<Foreman> findById(ForemanId id) {
-    Objects.requireNonNull(id, "Foreman ID is required");
-    return repository.findById(id.value()).map(ForemanEntity::toDomain);
+    return Optional.ofNullable(entityManager.find(ForemanEntity.class, id.value()))
+        .map(ForemanEntity::toDomain);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<Foreman> findAll() {
+    return entityManager
+        .createQuery("from ForemanEntity f order by lower(f.name), f.id", ForemanEntity.class)
+        .getResultStream()
+        .map(ForemanEntity::toDomain)
+        .toList();
   }
 }

@@ -1,62 +1,50 @@
 package io.github.josepauloferreira.vestigium.infrastructure.persistence.item;
 
-import io.github.josepauloferreira.vestigium.application.item.DuplicateItemIdException;
+import io.github.josepauloferreira.vestigium.application.item.DuplicateItemNameException;
 import io.github.josepauloferreira.vestigium.application.item.ItemRepository;
 import io.github.josepauloferreira.vestigium.domain.item.Item;
 import io.github.josepauloferreira.vestigium.domain.item.ItemId;
-import jakarta.persistence.EntityExistsException;
-import java.util.Objects;
+import io.github.josepauloferreira.vestigium.infrastructure.persistence.shared.SqlValues;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceException;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
-import org.hibernate.NonUniqueObjectException;
-import org.hibernate.exception.ConstraintViolationException;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 @Repository
+@Transactional
 @RequiredArgsConstructor
 public class JpaItemRepository implements ItemRepository {
-
-  private final SpringDataItemRepository repository;
-
-  private static boolean isDuplicateIdentity(Throwable exception) {
-    for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
-      if (cause instanceof EntityExistsException) {
-        return true;
-      }
-
-      if (cause instanceof NonUniqueObjectException duplicate
-          && ItemEntity.class.getName().equals(duplicate.getEntityName())) {
-        return true;
-      }
-
-      if (cause instanceof ConstraintViolationException violation
-          && "23505".equals(violation.getSQLState())
-          && "items_pkey".equals(violation.getConstraintName())) {
-        return true;
-      }
-    }
-    return false;
-  }
+  private final EntityManager entityManager;
 
   @Override
   public void insert(Item item) {
-    Objects.requireNonNull(item, "Item is required");
-
     try {
-      repository.saveAndFlush(new ItemEntity(item));
-    } catch (DataIntegrityViolationException exception) {
-      if (isDuplicateIdentity(exception)) {
-        throw new DuplicateItemIdException(item.id(), exception);
+      entityManager.persist(new ItemEntity(item));
+      entityManager.flush();
+    } catch (PersistenceException exception) {
+      if (SqlValues.violates(exception, "items_name_unique_idx")) {
+        throw new DuplicateItemNameException(item.name());
       }
-
       throw exception;
     }
   }
 
   @Override
+  @Transactional(readOnly = true)
   public Optional<Item> findById(ItemId id) {
-    Objects.requireNonNull(id, "Item ID is required");
-    return repository.findById(id.value()).map(ItemEntity::toDomain);
+    return Optional.ofNullable(entityManager.find(ItemEntity.class, id.value()))
+        .map(ItemEntity::toDomain);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public boolean existsByName(String name) {
+    return !entityManager
+        .createNativeQuery("SELECT 1 FROM items WHERE lower(name) = lower(:name)")
+        .setParameter("name", name)
+        .getResultList()
+        .isEmpty();
   }
 }
