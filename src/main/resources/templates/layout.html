@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(title)">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${title} + ' · Vestigium'">Vestigium</title>
+  <link rel="stylesheet" th:href="@{/webjars/picocss__pico/2.1.1/css/pico.min.css}">
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header th:fragment="nav" class="container">
+  <nav>
+    <ul><li><a th:href="@{/itens}" class="brand"><strong>Vestigium</strong></a></li></ul>
+    <ul>
+      <li><a th:href="@{/itens}">Estoque</a></li>
+      <li sec:authorize="hasRole('OPERATOR')"><a th:href="@{/movimentos/novo}" role="button">Lançar</a></li>
+      <li><a th:href="@{/encarregados}">Encarregados</a></li>
+      <li>
+        <form th:action="@{/logout}" method="post" class="inline">
+          <button type="submit" class="secondary outline">Sair (<span sec:authentication="name">usuário</span>)</button>
+        </form>
+      </li>
+    </ul>
+  </nav>
+</header>
+<div th:fragment="messages">
+  <p th:if="${message}" class="notice ok" role="status" th:text="${message}">ok</p>
+  <p th:if="${error}" class="notice error" role="alert" th:text="${error}">erro</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout :: head(${item.name()})}"></head>
+<body>
+<header th:replace="~{layout :: nav}"></header>
+<main class="container">
+  <div th:replace="~{layout :: messages}"></div>
+  <hgroup>
+    <h1 th:text="${item.name()}">Luva</h1>
+    <p>Saldo: <strong class="balance" th:text="${@fmt.qty(item.balance())} + ' ' + ${@fmt.unit(item.unit())}">10 par</strong></p>
+  </hgroup>
+  <div sec:authorize="hasRole('OPERATOR')" class="actions">
+    <a th:each="t : ${quickTypes}" role="button" class="outline"
+       th:href="@{/movimentos/novo(type=${t},item=${item.name()})}"
+       th:text="${@fmt.type(t)}">Saída</a>
+  </div>
+  <h2>Histórico</h2>
+  <p th:if="${#lists.isEmpty(history)}">Nenhum movimento ainda.</p>
+  <div class="overflow-auto" th:unless="${#lists.isEmpty(history)}">
+  <table class="striped">
+    <thead>
+    <tr><th>Data</th><th>Tipo</th><th class="num">Qtd.</th><th class="num">Saldo após</th><th>Detalhes</th><th></th></tr>
+    </thead>
+    <tbody>
+    <tr th:each="h : ${history}" th:classappend="${h.reversed()} ? 'reversed'">
+      <td th:text="${@fmt.dateTime(h.occurredAt())}">01/12/2026 10:00</td>
+      <td>
+        <span th:text="${@fmt.type(h.type())}">Saída</span>
+        <small th:if="${h.reversed()}" class="tag">estornado</small>
+      </td>
+      <td class="num" th:text="${@fmt.signed(h.delta())}">−5</td>
+      <td class="num" th:text="${@fmt.qty(h.balanceAfter())}">5</td>
+      <td>
+        <span th:if="${h.foremanName()}" th:text="${h.foremanName()}">João</span>
+        <span th:if="${h.adjustmentReason()}" th:text="${@fmt.reason(h.adjustmentReason())}">Contagem</span>
+        <span th:if="${h.unitPrice()}" th:text="${@fmt.money(h.unitPrice())} + ' / un.'">R$ 1,00</span>
+        <small th:if="${h.note()}" class="note" th:text="${h.note()}">obs</small>
+      </td>
+      <td>
+        <details sec:authorize="hasRole('OPERATOR')" th:if="${h.type() != reversal and !h.reversed()}" class="reverse">
+          <summary>Estornar</summary>
+          <form th:action="@{/movimentos/{id}/estorno(id=${h.movementId().value()})}" method="post">
+            <input type="hidden" name="itemId" th:value="${item.id().value()}">
+            <input name="note" placeholder="Por que estornar?" maxlength="500" required>
+            <button type="submit" class="secondary">Confirmar estorno</button>
+          </form>
+        </details>
+      </td>
+    </tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="hint">Estornar cancela o movimento inteiro (todos os itens dele). Depois lance o movimento correto.</p>
+</main>
+</body>
+</html>

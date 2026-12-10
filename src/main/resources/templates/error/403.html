@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Sem permissão')}"></head>
+<body>
+<main class="container narrow">
+  <h1>Sem permissão</h1>
+  <p>Seu usuário só pode consultar. <a th:href="@{/itens}">Voltar ao estoque</a>.</p>
+</main>
+</body>
+</html>

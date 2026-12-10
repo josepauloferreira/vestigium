@@ -18,6 +18,9 @@ public interface StockQueries {
 
   Optional<ItemBalance> item(ItemId id);
 
+  /** The item with exactly this name, ignoring case and surrounding spaces. */
+  Optional<ItemBalance> itemByName(String name);
+
   /** Every line of the item in chronological order, with the balance after each one. */
   List<HistoryEntry> history(ItemId id);
 

@@ -1,0 +1,8 @@
+vestigium:
+  users:
+    - username: operador
+      password: operador-test-pass
+      role: OPERATOR
+    - username: consulta
+      password: consulta-test-pass
+      role: VIEWER
