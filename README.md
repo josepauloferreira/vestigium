@@ -69,6 +69,10 @@ Pages are server-rendered (Thymeleaf + Pico CSS), in Brazilian Portuguese:
 - **Item**: balance and full history, newest first, with the balance after each line. Reversed movements are struck through; the operator can reverse a movement from here.
 - **Lançar**: one form for exit, entry, return, adjustment and initial stock, with several item lines. Numbers use a comma for decimals (`1,5`); a dot is rejected rather than guessed. When an exit is short, the page shows the missing quantity and a link that opens a prefilled adjustment.
 - **Encarregados**: list and register foremen.
+- **Importar planilha**: upload an `.xlsx` of counted stock. Each row becomes an item (when new) with its `INITIAL_STOCK` at the count date.
+  - Columns are found by header: item (`Item`/`Descrição`/`Nome`), unit (`Unidade`/`Medida`), quantity, and optionally category and unit price.
+  - Common unit spellings are accepted (`UNIDADES`, `LITROS`, `QUILOS`, `METROS`…; `CONJUNTO`, `PACOTE` and `POTE` count as units).
+  - A preview shows every row's outcome, and the import is all or nothing.
 
 Two logins, configured in `.env`:
 - `OPERATOR` records movements and manages the catalog.
@@ -87,4 +91,4 @@ Tests run against a real PostgreSQL started by Testcontainers, so Docker must be
 
 ## Status
 
-Movements, rules, screens and login are implemented and tested. Spreadsheet import, one-command start with backups, and consumption reports are next.
+Movements, rules, screens, login, spreadsheet import and the Windows kit are implemented. Consumption reports are next.

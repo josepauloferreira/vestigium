@@ -15,6 +15,10 @@
         <option th:each="u : ${units}" th:value="${u}" th:text="${@fmt.unit(u)}" th:selected="${u == unit}">par</option>
       </select>
     </label>
+    <label>Categoria (opcional)
+      <input name="category" th:value="${category}" list="categories" maxlength="100" placeholder="ex.: EPI, ÓLEO, LIMPEZA">
+      <datalist id="categories"><option th:each="c : ${categories}" th:value="${c}"></option></datalist>
+    </label>
     <button type="submit">Cadastrar</button>
   </form>
 </main>

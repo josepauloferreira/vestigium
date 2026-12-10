@@ -5,5 +5,6 @@ public enum PhysicalUnit {
   UNIT,
   LITRE,
   ROLL,
-  KG
+  KG,
+  METRE
 }

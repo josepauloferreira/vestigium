@@ -20,3 +20,5 @@ form.inline { margin: 0; }
 form.inline button { padding: .25rem .75rem; margin: 0; }
 details.reverse form { display: flex; gap: .5rem; flex-direction: column; min-width: 14rem; }
 nav .brand { text-decoration: none; }
+tr.row-error td { background: #fdecea; color: #8a1c13; }
+.bad { color: #8a1c13; }

@@ -24,13 +24,16 @@ class ItemEntity {
   @Enumerated(EnumType.STRING)
   private PhysicalUnit unit;
 
+  private String category;
+
   ItemEntity(Item item) {
     id = item.id().value();
     name = item.name();
     unit = item.unit();
+    category = item.category();
   }
 
   Item toDomain() {
-    return new Item(new ItemId(id), name, unit);
+    return new Item(new ItemId(id), name, unit, category);
   }
 }

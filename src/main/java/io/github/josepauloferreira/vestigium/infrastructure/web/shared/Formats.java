@@ -100,6 +100,7 @@ public class Formats {
       case LITRE -> "litro";
       case ROLL -> "rolo";
       case KG -> "kg";
+      case METRE -> "metro";
     };
   }
 }

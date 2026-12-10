@@ -20,7 +20,7 @@ class SecurityConfiguration {
   static final int MIN_PASSWORD_LENGTH = 8;
 
   /** Pages that change data; viewers may not even open them. */
-  private static final String[] OPERATOR_PAGES = {"/movimentos/novo", "/itens/novo"};
+  private static final String[] OPERATOR_PAGES = {"/movimentos/novo", "/itens/novo", "/importar"};
 
   @Bean
   SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {

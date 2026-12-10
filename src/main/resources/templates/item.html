@@ -7,6 +7,7 @@
   <div th:replace="~{layout :: messages}"></div>
   <hgroup>
     <h1 th:text="${item.name()}">Luva</h1>
+    <p th:if="${item.category()}" th:text="${item.category()}">EPI</p>
     <p>Saldo: <strong class="balance" th:text="${@fmt.qty(item.balance())} + ' ' + ${@fmt.unit(item.unit())}">10 par</strong></p>
   </hgroup>
   <div sec:authorize="hasRole('OPERATOR')" class="actions">

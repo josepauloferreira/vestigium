@@ -13,7 +13,7 @@ import java.util.Optional;
 /** Read models for screens and reports, computed from the movement ledger. */
 public interface StockQueries {
 
-  /** Items whose name contains {@code search} (ignoring case and accents), ordered by name. */
+  /** Items whose name or category contains {@code search} (ignoring case and accents). */
   List<ItemBalance> items(String search);
 
   Optional<ItemBalance> item(ItemId id);
@@ -24,7 +24,8 @@ public interface StockQueries {
   /** Every line of the item in chronological order, with the balance after each one. */
   List<HistoryEntry> history(ItemId id);
 
-  record ItemBalance(ItemId id, String name, PhysicalUnit unit, BigDecimal balance) {}
+  record ItemBalance(
+      ItemId id, String name, PhysicalUnit unit, String category, BigDecimal balance) {}
 
   record HistoryEntry(
       MovementId movementId,
