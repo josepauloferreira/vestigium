@@ -23,20 +23,44 @@ function Read-EnvValue([string]$Name) {
 }
 
 function Test-Postgres {
-  & (Join-Path $PgBin 'pg_ctl.exe') status -D $Data *> $null
-  return ($LASTEXITCODE -eq 0)
+  # Redirected stderr of a native command becomes an error record in PowerShell 5.1,
+  # which 'Stop' would turn into a failure; only the exit code matters here.
+  $previous = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  try {
+    & (Join-Path $PgBin 'pg_ctl.exe') status -D $Data *> $null
+    return ($LASTEXITCODE -eq 0)
+  } finally { $ErrorActionPreference = $previous }
 }
 
 function Start-Postgres {
   if (Test-Postgres) { return }
   New-Item -ItemType Directory -Force -Path $Logs | Out-Null
-  & (Join-Path $PgBin 'pg_ctl.exe') start -w -D $Data -l (Join-Path $Logs 'postgres.log') | Out-Null
+  # Never pipe pg_ctl start: the server it launches inherits the pipe, and
+  # PowerShell would wait for that pipe to close, that is, forever.
+  & (Join-Path $PgBin 'pg_ctl.exe') start -w -D $Data -l (Join-Path $Logs 'postgres.log')
   if ($LASTEXITCODE -ne 0) { throw 'O banco de dados nao iniciou. Veja logs\postgres.log' }
 }
 
 function Stop-Postgres {
   if (Test-Postgres) {
-    & (Join-Path $PgBin 'pg_ctl.exe') stop -w -D $Data -m fast | Out-Null
+    & (Join-Path $PgBin 'pg_ctl.exe') stop -w -D $Data -m fast
+  }
+}
+
+# Creates the "vestigium" database when it is missing, so a failed installation heals
+# on the next start or installer run.
+function Initialize-Database {
+  $env:PGPASSWORD = Read-EnvValue 'DB_PASSWORD'
+  try {
+    $exists = & (Join-Path $PgBin 'psql.exe') -h 127.0.0.1 -p $DbPort -U vestigium -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = 'vestigium'"
+    if ($LASTEXITCODE -ne 0) { throw 'Nao consegui conectar ao banco de dados' }
+    if ("$exists".Trim() -ne '1') {
+      & (Join-Path $PgBin 'createdb.exe') -h 127.0.0.1 -p $DbPort -U vestigium vestigium
+      if ($LASTEXITCODE -ne 0) { throw 'Falha ao criar o banco vestigium' }
+    }
+  } finally {
+    Remove-Item Env:\PGPASSWORD -ErrorAction SilentlyContinue
   }
 }
 

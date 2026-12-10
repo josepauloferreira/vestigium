@@ -3,6 +3,7 @@ param([switch]$SemNavegador)
 . (Join-Path $PSScriptRoot 'comum.ps1')
 
 Start-Postgres
+Initialize-Database
 
 # One backup per day, taken at the first start of the day.
 $today = 'vestigium-' + (Get-Date -Format 'yyyy-MM-dd') + '_*.dump'
