@@ -7,4 +7,8 @@ public record ItemId(UUID value) {
   public ItemId {
     Objects.requireNonNull(value, "Item ID is required");
   }
+
+  public static ItemId newId() {
+    return new ItemId(UUID.randomUUID());
+  }
 }

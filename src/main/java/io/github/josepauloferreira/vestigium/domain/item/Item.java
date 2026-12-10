@@ -1,9 +1,11 @@
 package io.github.josepauloferreira.vestigium.domain.item;
 
+import io.github.josepauloferreira.vestigium.domain.Names;
 import java.util.Objects;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 
+/** A stocked item. Identity is its ID; the name is unique in the catalog (case-insensitive). */
 @Getter
 @Accessors(fluent = true)
 public final class Item {
@@ -13,11 +15,12 @@ public final class Item {
 
   public Item(ItemId id, String name, PhysicalUnit unit) {
     this.id = Objects.requireNonNull(id, "Item ID is required");
-    this.name = Objects.requireNonNull(name, "Item name is required");
-    if (name.isBlank()) {
-      throw new IllegalArgumentException("Item name must not be blank");
-    }
-    this.unit = Objects.requireNonNull(unit, "Physical unit is required");
+    this.name = Names.require(name, "Nome do item");
+    this.unit = Objects.requireNonNull(unit, "Unidade é obrigatória");
+  }
+
+  public static Item create(String name, PhysicalUnit unit) {
+    return new Item(ItemId.newId(), name, unit);
   }
 
   @Override

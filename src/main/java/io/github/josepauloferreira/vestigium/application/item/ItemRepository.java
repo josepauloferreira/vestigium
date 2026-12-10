@@ -6,8 +6,10 @@ import java.util.Optional;
 
 public interface ItemRepository {
 
-  /** Creates an item; an existing identity is rejected without changing the stored item. */
+  /** Stores a new item; a name already used (ignoring case) is rejected. */
   void insert(Item item);
 
   Optional<Item> findById(ItemId id);
+
+  boolean existsByName(String name);
 }
