@@ -4,7 +4,8 @@
 set -euo pipefail
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
 out="$repo/target/kit"
-version="$(cd "$repo" && ./mvnw -q -DforceStdout help:evaluate -Dexpression=project.version 2>/dev/null)"
+# Kit name: release tag when building a tagged commit, otherwise date and commit.
+version="$(cd "$repo" && git describe --tags --exact-match 2>/dev/null || echo "$(date +%Y%m%d)-$(git rev-parse --short HEAD)")"
 
 (cd "$repo" && ./mvnw -B -q --no-transfer-progress -DskipTests package)
 rm -rf "$out" && mkdir -p "$out/vestigium-kit/app" "$out/vestigium-kit/scripts"
