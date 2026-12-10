@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout :: head('Encarregados')}"></head>
+<body>
+<header th:replace="~{layout :: nav}"></header>
+<main class="container narrow">
+  <h1>Encarregados</h1>
+  <div th:replace="~{layout :: messages}"></div>
+  <form sec:authorize="hasRole('OPERATOR')" th:action="@{/encarregados}" method="post" role="group">
+    <input name="name" th:value="${name}" placeholder="Nome do encarregado" maxlength="200" required>
+    <button type="submit">Cadastrar</button>
+  </form>
+  <p th:if="${#lists.isEmpty(foremen)}">Nenhum encarregado cadastrado.</p>
+  <ul>
+    <li th:each="f : ${foremen}" th:text="${f.name()}">João</li>
+  </ul>
+</main>
+</body>
+</html>

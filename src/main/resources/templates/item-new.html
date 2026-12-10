@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Novo item')}"></head>
+<body>
+<header th:replace="~{layout :: nav}"></header>
+<main class="container narrow">
+  <h1>Novo item</h1>
+  <div th:replace="~{layout :: messages}"></div>
+  <p class="hint">Variações com estoque próprio (ex.: bota 40 e bota 41) são itens separados.</p>
+  <form th:action="@{/itens}" method="post">
+    <label>Nome <input name="name" th:value="${name}" maxlength="200" required autofocus></label>
+    <label>Unidade
+      <select name="unit" required>
+        <option value="">Escolha…</option>
+        <option th:each="u : ${units}" th:value="${u}" th:text="${@fmt.unit(u)}" th:selected="${u == unit}">par</option>
+      </select>
+    </label>
+    <button type="submit">Cadastrar</button>
+  </form>
+</main>
+</body>
+</html>

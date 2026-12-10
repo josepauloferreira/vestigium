@@ -38,8 +38,13 @@ class ApplicationHttpTest {
 
   @ParameterizedTest
   @ValueSource(strings = {"/actuator/env", "/actuator/info"})
-  void doesNotExposeOtherManagementEndpoints(String path) throws IOException, InterruptedException {
-    assertThat(get(path).statusCode()).isEqualTo(404);
+  void hidesOtherManagementEndpointsBehindTheLogin(String path)
+      throws IOException, InterruptedException {
+    HttpResponse<String> response = get(path);
+
+    assertThat(response.statusCode()).isEqualTo(302);
+    assertThat(response.headers().firstValue("Location"))
+        .hasValueSatisfying(location -> assertThat(location).endsWith("/login"));
   }
 
   private HttpResponse<String> get(String path) throws IOException, InterruptedException {

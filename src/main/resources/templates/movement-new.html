@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Lançar movimento')}"></head>
+<body>
+<header th:replace="~{layout :: nav}"></header>
+<main class="container">
+  <h1>Lançar movimento</h1>
+  <div th:replace="~{layout :: messages}"></div>
+  <article th:if="${shortages}" class="shortage">
+    <p>Se a prateleira tem mais do que o sistema mostra, registre o ajuste e depois repita o lançamento:</p>
+    <ul>
+      <li th:each="s : ${shortages}">
+        <strong th:text="${s.item()}">Luva</strong>:
+        saldo <span th:text="${s.balance()} + ' ' + ${s.unit()}">3 par</span>, faltam <span th:text="${s.missing()}">2</span>.
+        <a th:href="${s.adjustUrl()}">Registrar ajuste de +<span th:text="${s.missing()}">2</span></a>
+      </li>
+    </ul>
+  </article>
+
+  <form th:action="@{/movimentos}" th:object="${form}" method="post" id="movement-form" th:attr="data-type=*{type}">
+    <fieldset class="types">
+      <label th:each="t : ${types}">
+        <input type="radio" th:field="*{type}" th:value="${t}">
+        <span th:text="${@fmt.type(t)}">Saída</span>
+      </label>
+    </fieldset>
+
+    <div class="grid">
+      <label>Data e hora
+        <input type="datetime-local" th:field="*{occurredAt}" required>
+      </label>
+      <label data-show="EXIT RETURN">Encarregado
+        <select th:field="*{foremanId}">
+          <option value="">Escolha…</option>
+          <option th:each="f : ${foremen}" th:value="${f.id().value()}" th:text="${f.name()}">João</option>
+        </select>
+        <small th:if="${#lists.isEmpty(foremen)}"><a th:href="@{/encarregados}">Cadastre um encarregado</a></small>
+      </label>
+      <label data-show="ADJUSTMENT">Motivo do ajuste
+        <select th:field="*{reason}">
+          <option value="">Escolha…</option>
+          <option th:each="r : ${reasons}" th:value="${r}" th:text="${@fmt.reason(r)}">Contagem</option>
+        </select>
+      </label>
+    </div>
+
+    <table class="lines">
+      <thead>
+      <tr>
+        <th>Item</th>
+        <th data-show="ADJUSTMENT">Sentido</th>
+        <th>Quantidade</th>
+        <th data-show="ENTRY INITIAL_STOCK">Preço unitário (R$, opcional)</th>
+      </tr>
+      </thead>
+      <tbody id="lines">
+      <tr th:each="line, s : *{lines}" class="line">
+        <td><input th:field="*{lines[__${s.index}__].item}" list="item-names" placeholder="Digite para buscar" autocomplete="off"></td>
+        <td data-show="ADJUSTMENT">
+          <select th:field="*{lines[__${s.index}__].direction}">
+            <option value="+">+ aumenta</option>
+            <option value="-">− diminui</option>
+          </select>
+        </td>
+        <td><input th:field="*{lines[__${s.index}__].quantity}" inputmode="decimal" placeholder="ex.: 1,5"></td>
+        <td data-show="ENTRY INITIAL_STOCK"><input th:field="*{lines[__${s.index}__].unitPrice}" inputmode="decimal" placeholder="ex.: 12,90"></td>
+      </tr>
+      </tbody>
+    </table>
+    <button type="button" class="secondary outline" id="add-line">+ Mais uma linha</button>
+
+    <datalist id="item-names">
+      <option th:each="i : ${items}" th:value="${i.name()}" th:label="'saldo ' + ${@fmt.qty(i.balance())} + ' ' + ${@fmt.unit(i.unit())}"></option>
+    </datalist>
+
+    <label>Observação (opcional)
+      <input th:field="*{note}" maxlength="500" placeholder="ex.: NF 1234, pedido da obra X">
+    </label>
+    <button type="submit">Registrar</button>
+  </form>
+</main>
+<script th:src="@{/js/movement-form.js}"></script>
+</body>
+</html>

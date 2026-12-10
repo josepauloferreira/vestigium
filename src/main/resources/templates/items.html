@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout :: head('Estoque')}"></head>
+<body>
+<header th:replace="~{layout :: nav}"></header>
+<main class="container">
+  <div th:replace="~{layout :: messages}"></div>
+  <div class="title-row">
+    <h1>Estoque</h1>
+    <a sec:authorize="hasRole('OPERATOR')" th:href="@{/itens/novo}" role="button" class="outline">Novo item</a>
+  </div>
+  <form th:action="@{/itens}" method="get" role="search">
+    <input type="search" name="q" th:value="${q}" placeholder="Buscar item (ignora acentos)" autofocus>
+    <button type="submit">Buscar</button>
+  </form>
+  <p th:if="${#lists.isEmpty(items)}">Nenhum item encontrado.</p>
+  <table th:unless="${#lists.isEmpty(items)}" class="striped">
+    <thead><tr><th>Item</th><th class="num">Saldo</th><th>Unidade</th></tr></thead>
+    <tbody>
+    <tr th:each="item : ${items}" th:classappend="${item.balance().signum() == 0} ? 'zero'">
+      <td><a th:href="@{/itens/{id}(id=${item.id().value()})}" th:text="${item.name()}">Luva</a></td>
+      <td class="num" th:text="${@fmt.qty(item.balance())}">10</td>
+      <td th:text="${@fmt.unit(item.unit())}">par</td>
+    </tr>
+    </tbody>
+  </table>
+</main>
+</body>
+</html>

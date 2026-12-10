@@ -1,0 +1,22 @@
+:root { --pico-font-size: 100%; }
+.narrow { max-width: 32rem; }
+.title-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.notice { padding: .75rem 1rem; border-radius: var(--pico-border-radius); }
+.notice.ok { background: #e7f6ec; color: #145a2c; }
+.notice.error { background: #fdecea; color: #8a1c13; }
+.hint { color: var(--pico-muted-color); font-size: .9rem; }
+.actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.balance { font-size: 1.4rem; }
+tr.zero td { color: var(--pico-muted-color); }
+tr.reversed td:not(:last-child) { text-decoration: line-through; color: var(--pico-muted-color); }
+.tag { margin-left: .25rem; padding: 0 .35rem; border-radius: .25rem; background: #fff3cd; color: #6b4f00; text-decoration: none; }
+.note { display: block; color: var(--pico-muted-color); }
+.types { display: flex; flex-wrap: wrap; gap: 1rem; }
+.types label { margin: 0; }
+.lines input, .lines select { margin-bottom: 0; }
+.shortage { border-left: 4px solid #d9822b; }
+form.inline { margin: 0; }
+form.inline button { padding: .25rem .75rem; margin: 0; }
+details.reverse form { display: flex; gap: .5rem; flex-direction: column; min-width: 14rem; }
+nav .brand { text-decoration: none; }

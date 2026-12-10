@@ -54,6 +54,19 @@ public class JpaStockQueries implements StockQueries {
   }
 
   @Override
+  public Optional<ItemBalance> itemByName(String name) {
+    if (name == null || name.isBlank()) {
+      return Optional.empty();
+    }
+    return entityManager
+        .createNativeQuery(ITEM_BALANCES + "WHERE lower(i.name) = lower(:name) GROUP BY i.id")
+        .setParameter("name", name.strip())
+        .getResultStream()
+        .findFirst()
+        .map(JpaStockQueries::itemBalance);
+  }
+
+  @Override
   public List<HistoryEntry> history(ItemId id) {
     return entityManager
         .createNativeQuery(
