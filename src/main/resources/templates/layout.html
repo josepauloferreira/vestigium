@@ -4,24 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title th:text="${title} + ' · Vestigium'">Vestigium</title>
-  <link rel="stylesheet" th:href="@{/webjars/picocss__pico/2.1.1/css/pico.min.css}">
   <link rel="stylesheet" th:href="@{/css/app.css}">
 </head>
 <body>
-<header th:fragment="nav" class="container">
-  <nav>
-    <ul><li><a th:href="@{/itens}" class="brand"><strong>Vestigium</strong></a></li></ul>
-    <ul>
-      <li><a th:href="@{/itens}">Estoque</a></li>
-      <li sec:authorize="hasRole('OPERATOR')"><a th:href="@{/movimentos/novo}" role="button">Lançar</a></li>
-      <li><a th:href="@{/encarregados}">Encarregados</a></li>
-      <li>
-        <form th:action="@{/logout}" method="post" class="inline">
-          <button type="submit" class="secondary outline">Sair (<span sec:authentication="name">usuário</span>)</button>
-        </form>
-      </li>
-    </ul>
-  </nav>
+<header th:fragment="topbar(active)" class="topbar">
+  <div class="wrap">
+    <a th:href="@{/}" class="brand">Vestigium</a>
+    <nav aria-label="Principal">
+      <a sec:authorize="hasRole('OPERATOR')" th:href="@{/movimentos/novo}" th:classappend="${active == 'lancar'} ? 'active'"
+         th:attrappend="aria-current=${active == 'lancar'} ? 'page'">Lançar</a>
+      <a th:href="@{/itens}" th:classappend="${active == 'estoque'} ? 'active'"
+         th:attrappend="aria-current=${active == 'estoque'} ? 'page'">Estoque</a>
+      <a th:href="@{/encarregados}" th:classappend="${active == 'encarregados'} ? 'active'"
+         th:attrappend="aria-current=${active == 'encarregados'} ? 'page'">Encarregados</a>
+    </nav>
+    <div class="user">
+      <span sec:authentication="name">usuário</span>
+      <form th:action="@{/logout}" method="post"><button type="submit" class="link">Sair</button></form>
+    </div>
+  </div>
 </header>
 <div th:fragment="messages">
   <p th:if="${message}" class="notice ok" role="status" th:text="${message}">ok</p>

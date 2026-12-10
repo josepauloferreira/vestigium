@@ -12,7 +12,7 @@ import lombok.Setter;
 @Getter
 @Setter
 public class MovementForm {
-  static final int MIN_LINES = 5;
+  static final int MIN_LINES = 1;
 
   private MovementType type = MovementType.EXIT;
   private String occurredAt;
@@ -38,13 +38,11 @@ public class MovementForm {
     }
   }
 
-  /** Keeps a few empty rows so the operator can add items without extra clicks. */
+  /** Drops empty rows and keeps at least one line to type into; "adicionar item" adds more. */
   void padLines() {
-    lines.removeIf(line -> line == null);
-    int blanks = (int) lines.stream().filter(Line::isBlank).count();
-    while (lines.size() < MIN_LINES || blanks < 2) {
+    lines.removeIf(line -> line == null || line.isBlank());
+    while (lines.size() < MIN_LINES) {
       lines.add(new Line());
-      blanks++;
     }
   }
 }

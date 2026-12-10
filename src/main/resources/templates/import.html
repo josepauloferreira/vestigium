@@ -2,8 +2,8 @@
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{layout :: head('Importar planilha')}"></head>
 <body>
-<header th:replace="~{layout :: nav}"></header>
-<main class="container">
+<header th:replace="~{layout :: topbar('estoque')}"></header>
+<main class="wrap">
   <h1>Importar planilha</h1>
   <div th:replace="~{layout :: messages}"></div>
   <p class="hint">
@@ -13,18 +13,16 @@
     Primeiro aparece uma prévia; nada é gravado antes de você confirmar.
   </p>
   <form th:action="@{/importar(_csrf=${_csrf.token})}" method="post" enctype="multipart/form-data">
-    <div class="grid">
-      <label>Planilha (.xlsx) <input type="file" name="file" accept=".xlsx" required></label>
-      <label>Aba (vazio = primeira)
-        <input name="sheet" th:value="${sheet}" list="sheet-names" placeholder="ex.: LISTA DE ESTOQUE">
-        <datalist id="sheet-names"><option th:each="s : ${sheets}" th:value="${s}"></option></datalist>
-      </label>
-      <label>Data e hora da contagem
-        <input type="datetime-local" name="occurredAt" th:value="${occurredAt}" required>
-      </label>
+    <div class="row">
+      <div class="field"><label for="file">Planilha (.xlsx)</label><input id="file" type="file" name="file" accept=".xlsx" required></div>
+      <div class="field"><label for="sheet">Aba <span class="muted">(vazio = primeira)</span></label>
+        <input id="sheet" name="sheet" th:value="${sheet}" list="sheet-names" placeholder="ex.: LISTA DE ESTOQUE">
+        <datalist id="sheet-names"><option th:each="s : ${sheets}" th:value="${s}"></option></datalist></div>
+      <div class="field"><label for="occurredAt">Data e hora da contagem</label>
+        <input id="occurredAt" type="datetime-local" name="occurredAt" th:value="${occurredAt}" required></div>
     </div>
     <p class="hint">A data da contagem é o início do controle: nenhum movimento desses itens pode ser anterior a ela.</p>
-    <button type="submit" class="secondary">Ver prévia</button>
+    <button type="submit">Ver prévia</button>
   </form>
 
   <section th:if="${plan}">
@@ -35,11 +33,11 @@
       <strong th:text="${plan.count(statuses[2])}" th:classappend="${plan.hasErrors()} ? 'bad'">0</strong> com erro
     </p>
     <form th:unless="${plan.hasErrors() or #lists.isEmpty(plan.rows())}" th:action="@{/importar/confirmar}" method="post">
-      <button type="submit">Confirmar importação</button>
+      <button type="submit" class="primary">Confirmar importação</button>
     </form>
     <p th:if="${plan.hasErrors()}" class="notice error">Corrija as linhas com erro na planilha e envie de novo. Nada foi gravado.</p>
-    <div class="overflow-auto">
-    <table class="striped">
+    <div class="table-scroll">
+    <table>
       <thead><tr><th>Linha</th><th>Item</th><th>Categoria</th><th>Unidade</th><th class="num">Qtd.</th><th class="num">Preço</th><th>Resultado</th></tr></thead>
       <tbody>
       <tr th:each="p : ${plan.rows()}" th:classappend="${p.status() == statuses[2]} ? 'row-error'">

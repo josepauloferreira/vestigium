@@ -2,14 +2,14 @@
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{layout :: head('Entrar')}"></head>
 <body>
-<main class="container narrow">
-  <h1>Vestigium</h1>
+<main class="login">
+  <span class="brand">Vestigium</span>
   <p th:if="${param.error}" class="notice error" role="alert">Usuário ou senha incorretos.</p>
   <p th:if="${param.saiu}" class="notice ok" role="status">Você saiu.</p>
   <form th:action="@{/login}" method="post">
-    <label>Usuário <input name="username" autocomplete="username" required autofocus></label>
-    <label>Senha <input name="password" type="password" autocomplete="current-password" required></label>
-    <button type="submit">Entrar</button>
+    <div class="field"><label for="username">Usuário</label><input id="username" name="username" autocomplete="username" required autofocus></div>
+    <div class="field"><label for="password">Senha</label><input id="password" name="password" type="password" autocomplete="current-password" required></div>
+    <button type="submit" class="primary">Entrar</button>
   </form>
 </main>
 </body>

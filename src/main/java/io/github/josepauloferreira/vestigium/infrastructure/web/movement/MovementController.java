@@ -118,7 +118,20 @@ class MovementController {
     model.addAttribute("types", FORM_TYPES);
     model.addAttribute("reasons", AdjustmentReason.values());
     model.addAttribute("foremen", foremen.all());
-    model.addAttribute("items", queries.items(""));
+    var items = queries.items("");
+    model.addAttribute("items", items);
+    // Balances for the live hint under each item field (read by movement-form.js).
+    model.addAttribute(
+        "itemData",
+        items.stream()
+            .map(
+                i ->
+                    java.util.Map.of(
+                        "name", i.name(),
+                        "balance", i.balance().toPlainString(),
+                        "label", fmt.qtyUnit(i.balance(), i.unit())))
+            .toList());
+    model.addAttribute("recent", queries.recent(12));
     return "movement-new";
   }
 
@@ -208,7 +221,7 @@ class MovementController {
     return new ShortageView(
         item.name(),
         fmt.unit(item.unit()),
-        fmt.qty(shortage.balance()),
+        fmt.qtyUnit(shortage.balance(), item.unit()),
         fmt.qty(missing),
         adjustUrl);
   }

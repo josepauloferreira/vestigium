@@ -82,7 +82,7 @@ class OperatorScreensTest {
   void configuredUsersCanLogIn() throws Exception {
     mvc.perform(formLogin().user("operador").password("operador-test-pass"))
         .andExpect(authenticated().withRoles("OPERATOR"))
-        .andExpect(redirectedUrl("/itens"));
+        .andExpect(redirectedUrl("/"));
     mvc.perform(formLogin().user("consulta").password("errada-123"))
         .andExpect(redirectedUrl("/login?error"));
   }
@@ -97,6 +97,12 @@ class OperatorScreensTest {
     mvc.perform(record("ENTRY", "5").with(VIEWER)).andExpect(status().isForbidden());
     mvc.perform(post("/itens").with(VIEWER).with(csrf()).param("name", "x").param("unit", "KG"))
         .andExpect(status().isForbidden());
+  }
+
+  @Test
+  void eachRoleLandsOnItsHomeScreen() throws Exception {
+    mvc.perform(get("/").with(OPERATOR)).andExpect(redirectedUrl("/movimentos/novo"));
+    mvc.perform(get("/").with(VIEWER)).andExpect(redirectedUrl("/itens"));
   }
 
   @Test
@@ -116,7 +122,7 @@ class OperatorScreensTest {
     assertThat(balance()).isEqualByComparingTo("7.5");
     mvc.perform(get("/itens/" + itemId().value()).with(OPERATOR))
         .andExpect(status().isOk())
-        .andExpect(content().string(containsString("7,5 par")))
+        .andExpect(content().string(containsString(">7,5</span>")))
         .andExpect(content().string(containsString("Maria")))
         .andExpect(content().string(containsString("R$ 12,90")));
   }
