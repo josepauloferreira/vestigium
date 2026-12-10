@@ -10,6 +10,11 @@ public final class Names {
 
   /** Strips surrounding whitespace and rejects blank, overlong or NUL-containing names. */
   public static String require(String name, String label) {
+    return require(name, label, MAX_LENGTH);
+  }
+
+  /** Same as {@link #require(String, String)} with a custom maximum length. */
+  public static String require(String name, String label, int maxLength) {
     Objects.requireNonNull(name, label + " é obrigatório");
     String stripped = name.strip();
     if (stripped.isEmpty()) {

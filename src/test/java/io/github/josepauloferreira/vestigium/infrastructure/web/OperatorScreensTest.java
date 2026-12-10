@@ -8,6 +8,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.authenticated;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
@@ -19,6 +20,7 @@ import io.github.josepauloferreira.vestigium.application.foreman.ForemanService;
 import io.github.josepauloferreira.vestigium.application.movement.StockQueries;
 import io.github.josepauloferreira.vestigium.domain.item.ItemId;
 import io.github.josepauloferreira.vestigium.domain.movement.MovementType;
+import io.github.josepauloferreira.vestigium.infrastructure.web.importing.Xlsx;
 import java.math.BigDecimal;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,6 +28,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -171,6 +175,40 @@ class OperatorScreensTest {
   }
 
   @Test
+  void importPreviewThenConfirm() throws Exception {
+    String boots = "BOTA IMPORTADA " + UUID.randomUUID().toString().substring(0, 8);
+    byte[] xlsx =
+        Xlsx.of(
+            "LISTA DE ESTOQUE",
+            new Object[] {"ID de estoque", "Nome", "Descrição", "Quantidade em estoque", "Medida"},
+            new Object[] {"BOTA", "BOTA", boots, 12, "UNIDADES"});
+    var file = new MockMultipartFile("file", "ESTOQUE.xlsx", "application/octet-stream", xlsx);
+    var session = new MockHttpSession();
+
+    mvc.perform(
+            multipart("/importar")
+                .file(file)
+                .param("occurredAt", "2026-12-08T08:00")
+                .session(session)
+                .with(OPERATOR)
+                .with(csrf()))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("Item novo")))
+        .andExpect(content().string(containsString("Confirmar importação")));
+    assertThat(queries.itemByName(boots)).isEmpty();
+
+    mvc.perform(post("/importar/confirmar").session(session).with(OPERATOR).with(csrf()))
+        .andExpect(redirectedUrl("/itens"))
+        .andExpect(
+            flash()
+                .attribute(
+                    "message",
+                    "Importação concluída: 1 itens novos e 0 já cadastrados receberam estoque inicial."));
+    assertThat(queries.itemByName(boots).orElseThrow().balance()).isEqualByComparingTo("12");
+    mvc.perform(get("/importar").with(VIEWER)).andExpect(status().isForbidden());
+  }
+
+  @Test
   void everyPageRenders() throws Exception {
     for (String page :
         new String[] {
@@ -179,6 +217,7 @@ class OperatorScreensTest {
           "/itens/novo",
           "/encarregados",
           "/movimentos/novo",
+          "/importar",
           "/movimentos/novo?type=ADJUSTMENT&item=x&quantity=2&direction=%2B",
           "/itens/" + itemId().value()
         }) {

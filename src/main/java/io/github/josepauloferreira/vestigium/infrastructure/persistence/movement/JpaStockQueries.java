@@ -20,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class JpaStockQueries implements StockQueries {
   private static final String ITEM_BALANCES =
-      "SELECT i.id, i.name, i.unit, COALESCE(SUM(l.delta), 0)"
+      "SELECT i.id, i.name, i.unit, i.category, COALESCE(SUM(l.delta), 0)"
           + " FROM items i LEFT JOIN movement_lines l ON l.item_id = i.id ";
 
   // Same-instant ties: the opening first, then by recording time.
@@ -35,7 +35,8 @@ public class JpaStockQueries implements StockQueries {
     return entityManager
         .createNativeQuery(
             ITEM_BALANCES
-                + "WHERE unaccent(i.name) ILIKE unaccent(:pattern) ESCAPE '\\'"
+                + "WHERE (unaccent(i.name) ILIKE unaccent(:pattern) ESCAPE '\\'"
+                + " OR unaccent(COALESCE(i.category, '')) ILIKE unaccent(:pattern) ESCAPE '\\')"
                 + " GROUP BY i.id ORDER BY lower(i.name), i.id")
         .setParameter("pattern", pattern)
         .getResultStream()
@@ -110,7 +111,8 @@ public class JpaStockQueries implements StockQueries {
         new ItemId(SqlValues.uuid(c[0])),
         (String) c[1],
         PhysicalUnit.valueOf((String) c[2]),
-        (BigDecimal) c[3]);
+        (String) c[3],
+        (BigDecimal) c[4]);
   }
 
   private static String escapeLike(String text) {

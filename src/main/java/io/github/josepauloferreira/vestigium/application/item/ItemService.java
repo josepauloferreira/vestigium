@@ -12,12 +12,17 @@ public class ItemService {
   private final ItemRepository items;
 
   @Transactional
-  public Item create(String name, PhysicalUnit unit) {
-    var item = Item.create(name, unit);
+  public Item create(String name, PhysicalUnit unit, String category) {
+    var item = Item.create(name, unit, category);
     if (items.existsByName(item.name())) {
       throw new DuplicateItemNameException(item.name());
     }
     items.insert(item);
     return item;
+  }
+
+  @Transactional
+  public Item create(String name, PhysicalUnit unit) {
+    return create(name, unit, null);
   }
 }

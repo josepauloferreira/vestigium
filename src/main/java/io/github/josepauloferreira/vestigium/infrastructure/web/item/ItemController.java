@@ -39,6 +39,7 @@ class ItemController {
   @GetMapping("/itens/novo")
   String newItem(Model model) {
     model.addAttribute("units", PhysicalUnit.values());
+    model.addAttribute("categories", categories());
     return "item-new";
   }
 
@@ -46,20 +47,23 @@ class ItemController {
   String create(
       @RequestParam String name,
       @RequestParam(required = false) PhysicalUnit unit,
+      @RequestParam(required = false) String category,
       Model model,
       RedirectAttributes redirect) {
     try {
       if (unit == null) {
         throw new IllegalArgumentException("Escolha a unidade");
       }
-      var item = items.create(name, unit);
+      var item = items.create(name, unit, category);
       redirect.addFlashAttribute("message", "Item cadastrado: " + item.name());
       return "redirect:/itens/" + item.id().value();
     } catch (BusinessRuleException | IllegalArgumentException | NullPointerException e) {
       model.addAttribute("error", e.getMessage());
       model.addAttribute("name", name);
       model.addAttribute("unit", unit);
+      model.addAttribute("category", category);
       model.addAttribute("units", PhysicalUnit.values());
+      model.addAttribute("categories", categories());
       return "item-new";
     }
   }
@@ -76,6 +80,15 @@ class ItemController {
         java.util.List.of(
             MovementType.EXIT, MovementType.ENTRY, MovementType.RETURN, MovementType.ADJUSTMENT));
     return "item";
+  }
+
+  private java.util.List<String> categories() {
+    return queries.items("").stream()
+        .map(StockQueries.ItemBalance::category)
+        .filter(java.util.Objects::nonNull)
+        .distinct()
+        .sorted()
+        .toList();
   }
 
   private static ItemId parse(String id) {
