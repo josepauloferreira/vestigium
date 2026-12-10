@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout :: head('Contagem')}"></head>
+<body>
+<div class="app">
+  <th:block th:replace="~{layout :: shell('contagem')}"></th:block>
+  <main class="content"><div class="page page-entry">
+    <div th:replace="~{layout :: messages}"></div>
+    <header class="page-header">
+      <div>
+        <h1>Contagem</h1>
+        <p class="meta">Conte alguns itens por vez e confira se a prateleira bate com o sistema. As diferenças viram um ajuste de contagem física, e cada contagem fica registrada.</p>
+      </div>
+      <div class="actions" sec:authorize="hasRole('OPERATOR')">
+        <button type="button" class="btn btn-ghost" data-print><svg class="icon"><use href="#i-printer"/></svg>Imprimir folha</button>
+      </div>
+    </header>
+
+    <th:block sec:authorize="hasRole('OPERATOR')">
+      <form class="toolbar" th:action="@{/contagem}" method="get">
+        <nav class="segmented" aria-label="Quantos itens">
+          <a th:each="n : ${sizes}" th:href="@{/contagem(quantos=${n})}" th:text="${n} + ' sugeridos'" th:attrappend="aria-current=${#strings.isEmpty(categoria) and n == quantos} ? 'page'">10 sugeridos</a>
+        </nav>
+        <span class="faint">ou</span>
+        <select name="categoria" aria-label="Contar uma categoria inteira" data-autosubmit>
+          <option value="">Contar uma categoria inteira…</option>
+          <option th:each="c : ${categories}" th:value="${c}" th:text="${c}" th:selected="${c == categoria}">EPI</option>
+        </select>
+        <noscript><button class="btn" type="submit">Ver</button></noscript>
+      </form>
+
+      <p class="callout no-print" th:if="${#strings.isEmpty(categoria)}">Primeiro os itens que nunca foram contados, depois os que estão há mais tempo sem contagem; entre eles, os mais retirados nos últimos 90 dias.</p>
+      <div class="print-only print-head">
+        <h2>Folha de contagem</h2>
+        <p>Data: ____/____/______ &nbsp;&nbsp; Contado por: ______________________</p>
+      </div>
+
+      <div th:if="${#lists.isEmpty(items)}" class="empty">
+        <svg class="icon icon-20"><use href="#i-clipboard-check"/></svg>
+        <h3>Nenhum item para contar</h3>
+        <p>Cadastre ou importe os itens primeiro.</p>
+      </div>
+      <form class="count-form" th:unless="${#lists.isEmpty(items)}" th:action="@{/contagem}" method="post">
+        <input type="hidden" name="quantos" th:value="${quantos}">
+        <input type="hidden" name="categoria" th:value="${categoria}">
+        <table class="table count-sheet">
+          <thead><tr><th>Item</th><th>Categoria</th><th>Última contagem</th><th class="num">Encontrado na prateleira</th></tr></thead>
+          <tbody>
+          <tr th:each="item : ${items}" th:with="key=${item.id().value().toString()}">
+            <td><label th:for="'c-' + ${key}" th:text="${item.name()}">Luva</label></td>
+            <td class="muted" th:text="${item.category()}">EPI</td>
+            <td class="muted date" th:text="${item.lastCountedAt() != null} ? ${@fmt.date(item.lastCountedAt())} : 'nunca'">nunca</td>
+            <td class="num">
+              <span class="qty-input">
+                <input th:id="'c-' + ${key}" th:name="${field} + ${key}" inputmode="decimal" autocomplete="off"
+                       th:value="${typed != null and typed.containsKey(key)} ? ${typed.get(key)} : ''"
+                       th:attrappend="aria-invalid=${key == invalidKey} ? 'true',autofocus=${key == invalidKey} ? 'autofocus'">
+                <span class="qty-unit" th:text="${@fmt.units(item.unit())}">pares</span>
+              </span>
+            </td>
+          </tr>
+          </tbody>
+        </table>
+        <div class="field count-note no-print">
+          <label for="note">Observação <span class="optional">opcional</span></label>
+          <input id="note" name="note" maxlength="500" th:value="${note}" placeholder="Prateleira B, conferido com o Marcos…">
+        </div>
+        <div class="action-bar">
+          <span class="caption">Deixe em branco o que não contou. Zero conta como zero.</span>
+          <button type="submit" class="btn btn-primary" data-busy="Registrando…">Registrar contagem</button>
+        </div>
+      </form>
+    </th:block>
+
+    <section class="report-section no-print">
+      <div class="section-head"><h2>Contagens anteriores</h2><span class="caption">as 20 mais recentes</span></div>
+      <p th:if="${#lists.isEmpty(recent)}" class="callout">Nenhuma contagem registrada ainda.</p>
+      <table class="table" th:unless="${#lists.isEmpty(recent)}">
+        <thead><tr><th>Data</th><th>Por</th><th class="num">Itens</th><th class="num">Bateram</th><th>Ajuste</th><th class="chev"></th></tr></thead>
+        <tbody>
+        <tr th:each="c : ${recent}">
+          <td class="date"><a class="row-link" th:href="@{/contagem/{id}(id=${c.id()})}" th:text="${@fmt.when(c.countedAt())}">hoje 10:00</a></td>
+          <td class="muted" th:text="${c.countedBy()}">operador</td>
+          <td class="num" th:text="${c.items()}">10</td>
+          <td class="num"><strong th:text="${c.matched()}">8</strong> <span class="faint" th:text="'de ' + ${c.items()}">de 10</span></td>
+          <td><span th:if="${c.adjustmentId() == null}" class="muted">tudo bateu</span>
+            <span th:if="${c.adjustmentId() != null}" th:text="${c.items() - c.matched()} + (${c.items() - c.matched() == 1} ? ' diferença' : ' diferenças')">2 diferenças</span></td>
+          <td class="chev"><svg class="icon icon-14"><use href="#i-chevron-right"/></svg></td>
+        </tr>
+        </tbody>
+      </table>
+    </section>
+  </div></main>
+</div>
+</body>
+</html>

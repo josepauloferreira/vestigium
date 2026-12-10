@@ -1,5 +1,6 @@
 package io.github.josepauloferreira.vestigium.infrastructure.web.report;
 
+import io.github.josepauloferreira.vestigium.application.count.CountQueries;
 import io.github.josepauloferreira.vestigium.application.report.ReportCalculator;
 import io.github.josepauloferreira.vestigium.application.report.ReportQueries;
 import io.github.josepauloferreira.vestigium.application.report.StockReport;
@@ -28,6 +29,7 @@ class ReportController {
   static final int TOP_ITEMS = 15;
 
   private final ReportQueries queries;
+  private final CountQueries counts;
   private final Formats fmt;
   private final Clock clock;
 
@@ -51,7 +53,8 @@ class ReportController {
     model.addAttribute("choices", ReportPeriod.CHOICES);
     model.addAttribute("report", report);
     model.addAttribute("totals", report.totals());
-    model.addAttribute("metrics", metrics(report, previous, comparable, period));
+    var accuracy = counts.accuracy(period.from(fmt.zone()), period.to(fmt.zone()));
+    model.addAttribute("metrics", metrics(report, previous, comparable, period, accuracy));
     model.addAttribute("all", all);
     model.addAttribute("movedCount", moved.size());
     model.addAttribute(
@@ -95,6 +98,7 @@ class ReportController {
       period = ReportPeriod.of(ReportPeriod.DEFAULT, null, null, today());
     }
     StockReport report = compute(period, clock.instant());
+    var accuracy = counts.accuracy(period.from(fmt.zone()), period.to(fmt.zone()));
     response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     response.setHeader(
         "Content-Disposition",
@@ -103,7 +107,7 @@ class ReportController {
             + "-a-"
             + period.last()
             + ".xlsx\"");
-    ReportWorkbook.write(report, period, fmt, response.getOutputStream());
+    ReportWorkbook.write(report, period, accuracy, fmt, response.getOutputStream());
   }
 
   /** A row with the width of its bar, in percent of the largest row ("62.5"). */
@@ -113,7 +117,11 @@ class ReportController {
   record Metric(String label, String value, String caption, String href, boolean warn) {}
 
   private List<Metric> metrics(
-      StockReport report, StockReport previous, boolean comparable, ReportPeriod period) {
+      StockReport report,
+      StockReport previous,
+      boolean comparable,
+      ReportPeriod period,
+      CountQueries.Accuracy accuracy) {
     var t = report.totals();
     var p = previous.totals();
     String exits = "/movimentos?tipo=EXIT&de=" + period.first() + "&ate=" + period.last();
@@ -144,6 +152,14 @@ class ReportController {
             t.adjustmentLines() + (t.adjustmentLines() == 1 ? " ajuste" : " ajustes"),
             "#ajustes",
             t.lossValue().signum() > 0),
+        new Metric(
+            "Contagens que bateram",
+            accuracy.rate() == null ? "—" : fmt.pct(accuracy.rate()),
+            accuracy.lines() == 0
+                ? "nenhuma contagem"
+                : accuracy.matched() + " de " + accuracy.lines() + " itens contados",
+            "/contagem",
+            accuracy.rate() != null && accuracy.matched() < accuracy.lines()),
         new Metric(
             "Para repor",
             String.valueOf(t.restockItems()),

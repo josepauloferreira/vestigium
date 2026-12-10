@@ -34,6 +34,11 @@
         <dd><span th:text="${@fmt.qtyUnit(activity.exits(), item.unit())}">6 pares</span>
           <span class="faint" th:if="${activity.withdrawals() > 0}" th:text="'· ' + ${activity.withdrawals()} + (${activity.withdrawals() == 1} ? ' retirada' : ' retiradas')">· 2 retiradas</span></dd>
         <dt>Entradas em 30 dias</dt><dd th:text="${@fmt.qtyUnit(activity.entries(), item.unit())}">0 pares</dd>
+        <dt>Última contagem</dt>
+        <dd th:if="${lastCount == null}" class="faint">nunca contado</dd>
+        <dd th:if="${lastCount != null}"><a th:href="@{/contagem/{id}(id=${lastCount.countId()})}" th:text="${@fmt.date(lastCount.countedAt())}">10/12/2026</a>
+          <span th:if="${lastCount.difference().signum() == 0}" class="muted">· bateu</span>
+          <span th:if="${lastCount.difference().signum() != 0}" class="delta" th:classappend="${lastCount.difference().signum() < 0} ? 'delta-out' : 'delta-in'" th:text="'· diferença ' + ${@fmt.signed(lastCount.difference())}">· diferença −2</span></dd>
         <dt>Estoque mínimo</dt>
         <dd>
           <th:block sec:authorize="!hasRole('OPERATOR')">

@@ -307,6 +307,44 @@ class OperatorScreensTest {
   }
 
   @Test
+  void operatorCountsBlindAndTheResultIsAudited() throws Exception {
+    mvc.perform(record("ENTRY", "10")).andExpect(status().is3xxRedirection());
+    String field = "contado_" + itemId().value();
+
+    mvc.perform(get("/contagem").with(OPERATOR).param("quantos", "20"))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("Registrar contagem")));
+    mvc.perform(post("/contagem").with(OPERATOR).with(csrf()).param(field, "1.5"))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("use vírgula")))
+        .andExpect(content().string(containsString("aria-invalid=\"true\"")));
+    var result =
+        mvc.perform(
+                post("/contagem").with(OPERATOR).with(csrf()).param(field, "7").param("note", "B"))
+            .andExpect(status().is3xxRedirection())
+            .andExpect(
+                flash().attribute("message", "Contagem registrada: 1 diferença virou ajuste"))
+            .andReturn();
+    assertThat(balance()).isEqualByComparingTo("7");
+    String location = result.getResponse().getRedirectedUrl();
+
+    mvc.perform(get(location).with(VIEWER))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString(itemName)))
+        .andExpect(content().string(containsString("Ver ajuste")));
+    mvc.perform(get("/contagem").with(VIEWER))
+        .andExpect(status().isOk())
+        .andExpect(content().string(not(containsString("Registrar contagem"))))
+        .andExpect(content().string(containsString("Contagens anteriores")));
+    mvc.perform(get("/itens/" + itemId().value()).with(VIEWER))
+        .andExpect(content().string(containsString("diferença −3")));
+    mvc.perform(post("/contagem").with(VIEWER).with(csrf()).param(field, "7"))
+        .andExpect(status().isForbidden());
+    mvc.perform(get("/contagem/" + UUID.randomUUID()).with(VIEWER))
+        .andExpect(status().isNotFound());
+  }
+
+  @Test
   void importPreviewThenConfirm() throws Exception {
     String boots = "BOTA IMPORTADA " + UUID.randomUUID().toString().substring(0, 8);
     byte[] xlsx =
@@ -359,6 +397,9 @@ class OperatorScreensTest {
           "/inicio",
           "/relatorios",
           "/relatorios?todos=true",
+          "/contagem",
+          "/contagem?quantos=5",
+          "/contagem?categoria=EPI",
           "/movimentos",
           "/movimentos?tipo=EXIT&de=2026-01-01&ate=2026-12-31&pagina=1",
           "/encarregados/" + foremanId

@@ -392,6 +392,17 @@ dialog .form-actions { justify-content: flex-end; margin-top: 20px; }
 .abc-table .names { color: var(--text-2); font-size: .8125rem; }
 .abc-table .names a { color: var(--text); }
 .abc-table .names .sep:last-child { display: none; }
+/* ---------- Contagem ---------- */
+.count-sheet label { font-weight: 400; }
+.count-note-text { margin: 8px 0 20px; }
+.count-note { margin-top: 16px; max-width: 520px; }
+.action-bar .caption { margin-right: auto; }
+.print-head h2 { font-size: 14pt; margin: 0 0 4pt; }
+@media print {
+  .count-form { display: block !important; }
+  .count-sheet .qty-input input { border: 0; border-bottom: .5pt solid #000; border-radius: 0; box-shadow: none; width: 30mm; }
+  .count-sheet .qty-unit { color: #000; }
+}
 .zero-flag { font-size: .8125rem; font-weight: 600; color: var(--adjust-text); }
 .list.reasons { margin-bottom: 12px; }
 .list.reasons .value { display: flex; gap: 12px; align-items: baseline; }

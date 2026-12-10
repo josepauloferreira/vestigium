@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Resultado da contagem')}"></head>
+<body>
+<div class="app">
+  <th:block th:replace="~{layout :: shell('contagem')}"></th:block>
+  <main class="content"><div class="page page-entry">
+    <div th:replace="~{layout :: messages}"></div>
+    <nav class="breadcrumb" aria-label="Caminho"><a th:href="@{/contagem}">Contagem</a></nav>
+    <header class="page-header">
+      <div>
+        <h1>Resultado da contagem</h1>
+        <p class="meta" th:text="${@fmt.dateTime(detail.summary().countedAt())} + ' · por ' + ${detail.summary().countedBy()}">10/12/2026 10:00 · por operador</p>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn btn-ghost" data-print><svg class="icon"><use href="#i-printer"/></svg>Imprimir</button>
+        <a th:if="${detail.summary().adjustmentId()}" class="btn" th:href="@{/movimentos/{id}(id=${detail.summary().adjustmentId().value()})}">Ver ajuste</a>
+      </div>
+    </header>
+
+    <dl class="metrics">
+      <div><dt>Itens contados</dt><dd th:text="${detail.summary().items()}">10</dd></div>
+      <div><dt>Bateram</dt><dd><span th:text="${detail.summary().matched()}">8</span> <span class="caption" th:text="${@fmt.pct(rate)}">80%</span></dd></div>
+      <div><dt>Diferenças</dt><dd><span th:classappend="${detail.summary().items() - detail.summary().matched() > 0} ? 'is-warn' : 'is-zero'" th:text="${detail.summary().items() - detail.summary().matched()}">2</span></dd></div>
+    </dl>
+    <p class="callout count-note-text" th:if="${detail.note()}" th:text="'Observação: ' + ${detail.note()}">obs</p>
+
+    <table class="table">
+      <thead><tr><th>Item</th><th class="num">Sistema</th><th class="num">Prateleira</th><th class="num">Diferença</th><th class="unit"><span class="sr-only">Unidade</span></th><th class="chev"></th></tr></thead>
+      <tbody>
+      <tr th:each="l : ${detail.lines()}">
+        <td><a class="row-link" th:href="@{/itens/{id}(id=${l.itemId().value()})}" th:text="${l.name()}">Luva</a></td>
+        <td class="num muted" th:text="${@fmt.qty(l.expected())}">10</td>
+        <td class="num strong" th:text="${@fmt.qty(l.counted())}">8</td>
+        <td class="num delta" th:classappend="${l.difference().signum() < 0} ? 'delta-out' : (${l.difference().signum() > 0} ? 'delta-in' : 'zero')" th:text="${l.difference().signum() == 0} ? 'bateu' : ${@fmt.signed(l.difference())}">−2</td>
+        <td class="unit" th:text="${l.difference().signum() == 0} ? '' : ${@fmt.unitFor(l.difference().abs(), l.unit())}">pares</td>
+        <td class="chev"><svg class="icon icon-14"><use href="#i-chevron-right"/></svg></td>
+      </tr>
+      </tbody>
+    </table>
+    <p class="footnote">Diferença = prateleira − sistema. As diferenças foram registradas num único ajuste com o motivo “Contagem física”; o histórico de cada item mostra esse ajuste.</p>
+  </div></main>
+</div>
+</body>
+</html>
