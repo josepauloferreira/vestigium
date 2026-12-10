@@ -65,8 +65,9 @@ On the Windows PC, extract it and double-click `Instalar.bat`. No administrator 
 
 Pages are server-rendered (Thymeleaf + Pico CSS), in Brazilian Portuguese:
 
-- **Estoque**: items with their current balance, searchable ignoring case and accents.
-- **Item**: balance and full history, newest first, with the balance after each line. Reversed movements are struck through; the operator can reverse a movement from here.
+- **Estoque**: items with their current balance and minimum, searchable ignoring case and accents. "Para repor" lists items at or below a positive minimum.
+- **Estoque mínimo**: one table to type the minimum of many items at once (operator).
+- **Item**: balance, minimum and full history, newest first, with the balance after each line. Reversed movements are struck through; the operator can reverse a movement and change the minimum from here. Catalog changes (today: the minimum) are listed with who changed what, when, and the values before and after.
 - **Lançar**: one form for exit, entry, return, adjustment and initial stock, with several item lines. Numbers use a comma for decimals (`1,5`); a dot is rejected rather than guessed. When an exit is short, the page shows the missing quantity and a link that opens a prefilled adjustment.
 - **Encarregados**: list and register foremen.
 - **Importar planilha**: upload an `.xlsx` of counted stock. Each row becomes an item (when new) with its `INITIAL_STOCK` at the count date.
@@ -91,4 +92,4 @@ Tests run against a real PostgreSQL started by Testcontainers, so Docker must be
 
 ## Status
 
-Movements, rules, screens, login, spreadsheet import and the Windows kit are implemented. Consumption reports are next.
+Movements, rules, screens, login, spreadsheet import, the Windows kit and minimum stock are implemented. The reports dashboard with Excel export is next.

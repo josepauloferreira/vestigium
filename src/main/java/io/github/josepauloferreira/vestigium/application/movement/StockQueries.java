@@ -38,8 +38,22 @@ public interface StockQueries {
       String foremanName,
       boolean reversed) {}
 
+  /** An item with its current balance and its minimum stock ({@code null} when not set). */
   record ItemBalance(
-      ItemId id, String name, PhysicalUnit unit, String category, BigDecimal balance) {}
+      ItemId id,
+      String name,
+      PhysicalUnit unit,
+      String category,
+      BigDecimal balance,
+      BigDecimal minimumStock) {
+
+    /** At or below a positive minimum: time to buy more. */
+    public boolean needsRestock() {
+      return minimumStock != null
+          && minimumStock.signum() > 0
+          && balance.compareTo(minimumStock) <= 0;
+    }
+  }
 
   record HistoryEntry(
       MovementId movementId,

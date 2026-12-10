@@ -1,16 +1,26 @@
 package io.github.josepauloferreira.vestigium.infrastructure.web.item;
 
+import io.github.josepauloferreira.vestigium.application.item.InvalidMinimumException;
+import io.github.josepauloferreira.vestigium.application.item.ItemRepository;
 import io.github.josepauloferreira.vestigium.application.item.ItemService;
 import io.github.josepauloferreira.vestigium.application.movement.JournalQueries;
 import io.github.josepauloferreira.vestigium.application.movement.StockQueries;
 import io.github.josepauloferreira.vestigium.application.shared.BusinessRuleException;
+import io.github.josepauloferreira.vestigium.domain.item.ItemChange;
 import io.github.josepauloferreira.vestigium.domain.item.ItemId;
 import io.github.josepauloferreira.vestigium.domain.item.PhysicalUnit;
 import io.github.josepauloferreira.vestigium.domain.movement.MovementType;
+import io.github.josepauloferreira.vestigium.infrastructure.web.shared.DecimalInput;
+import io.github.josepauloferreira.vestigium.infrastructure.web.shared.Formats;
+import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -27,9 +37,13 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @Controller
 @RequiredArgsConstructor
 class ItemController {
+  private static final String MINIMUM_FIELD = "minimo_";
+
   private final StockQueries queries;
   private final ItemService items;
   private final JournalQueries journal;
+  private final ItemRepository catalog;
+  private final Formats fmt;
   private final Clock clock;
 
   /** The operator lands at the counter (entry screen); the viewer on the overview. */
@@ -47,23 +61,108 @@ class ItemController {
       @RequestParam(name = "q", required = false) String search,
       @RequestParam(name = "categoria", required = false) String category,
       @RequestParam(name = "zerados", required = false) Boolean onlyZero,
+      @RequestParam(name = "repor", required = false) Boolean onlyRestock,
       Model model) {
-    var all = queries.items(search);
+    boolean zero = onlyZero != null && onlyZero;
+    boolean restock = !zero && onlyRestock != null && onlyRestock;
     var shown =
-        all.stream()
-            .filter(i -> category == null || category.isBlank() || category.equals(i.category()))
-            .filter(i -> onlyZero == null || !onlyZero || i.balance().signum() == 0)
+        inCategory(queries.items(search), category).stream()
+            .filter(i -> !zero || i.balance().signum() == 0)
+            .filter(i -> !restock || i.needsRestock())
             .toList();
     model.addAttribute("q", search == null ? "" : search);
     model.addAttribute("categoria", category == null ? "" : category);
-    model.addAttribute("zerados", onlyZero != null && onlyZero);
+    model.addAttribute("zerados", zero);
+    model.addAttribute("repor", restock);
     model.addAttribute("items", shown);
     model.addAttribute("categories", categories());
     var everything = queries.items("");
     model.addAttribute("totalItems", everything.size());
     model.addAttribute(
         "zeroCount", everything.stream().filter(i -> i.balance().signum() == 0).count());
+    model.addAttribute(
+        "restockCount", everything.stream().filter(StockQueries.ItemBalance::needsRestock).count());
     return "items";
+  }
+
+  /** One table to type the minimums of many items at once (the operator's first setup). */
+  @GetMapping("/itens/minimos")
+  String minimums(
+      @RequestParam(name = "q", required = false) String search,
+      @RequestParam(name = "categoria", required = false) String category,
+      Model model) {
+    fillMinimums(model, search, category);
+    return "minimums";
+  }
+
+  @PostMapping("/itens/minimos")
+  String saveMinimums(
+      @RequestParam(name = "q", required = false) String search,
+      @RequestParam(name = "categoria", required = false) String category,
+      @RequestParam Map<String, String> params,
+      Authentication user,
+      Model model,
+      RedirectAttributes redirect) {
+    Map<String, String> typed = new LinkedHashMap<>();
+    params.forEach(
+        (key, value) -> {
+          if (key.startsWith(MINIMUM_FIELD)) {
+            typed.put(key.substring(MINIMUM_FIELD.length()), value);
+          }
+        });
+    try {
+      Map<ItemId, Optional<BigDecimal>> minimums = new LinkedHashMap<>();
+      for (var item : queries.items("")) {
+        String text = typed.get(item.id().value().toString());
+        if (text != null) {
+          try {
+            minimums.put(item.id(), Optional.ofNullable(DecimalInput.parse(text, item.name())));
+          } catch (IllegalArgumentException e) {
+            throw new InvalidMinimumException(item.id(), e.getMessage(), e);
+          }
+        }
+      }
+      int changed = items.setMinimumStocks(minimums, user.getName());
+      redirect.addFlashAttribute(
+          "message",
+          changed == 0
+              ? "Nenhum mínimo mudou"
+              : changed == 1 ? "1 mínimo salvo" : changed + " mínimos salvos");
+      redirect.addAttribute("q", search == null ? "" : search);
+      redirect.addAttribute("categoria", category == null ? "" : category);
+      return "redirect:/itens/minimos";
+    } catch (BusinessRuleException | IllegalArgumentException e) {
+      model.addAttribute("error", e.getMessage());
+      model.addAttribute("typed", typed);
+      if (e instanceof InvalidMinimumException invalid) {
+        model.addAttribute("invalidKey", invalid.itemId().value().toString());
+      }
+      fillMinimums(model, search, category);
+      return "minimums";
+    }
+  }
+
+  @PostMapping("/itens/{id}/minimo")
+  String saveMinimum(
+      @PathVariable String id,
+      @RequestParam(name = "minimo", required = false) String minimum,
+      Authentication user,
+      RedirectAttributes redirect) {
+    ItemId itemId = parse(id);
+    try {
+      var item =
+          items.setMinimumStock(
+              itemId, DecimalInput.parse(minimum, "Estoque mínimo"), user.getName());
+      redirect.addFlashAttribute(
+          "message",
+          item.minimumStock() == null
+              ? "Estoque mínimo removido"
+              : "Estoque mínimo: " + fmt.qtyUnit(item.minimumStock(), item.unit()));
+    } catch (BusinessRuleException | IllegalArgumentException e) {
+      redirect.addFlashAttribute("minimumError", e.getMessage());
+      redirect.addFlashAttribute("minimumTyped", minimum);
+    }
+    return "redirect:/itens/" + id;
   }
 
   @GetMapping("/itens/novo")
@@ -105,6 +204,8 @@ class ItemController {
     model.addAttribute("item", item);
     model.addAttribute("history", queries.history(itemId).reversed());
     model.addAttribute(
+        "changes", catalog.changes(itemId).stream().map(c -> changeRow(c, item.unit())).toList());
+    model.addAttribute(
         "activity", journal.itemActivity(itemId, clock.instant().minus(30, ChronoUnit.DAYS)));
     model.addAttribute("reversal", MovementType.REVERSAL);
     model.addAttribute(
@@ -112,6 +213,39 @@ class ItemController {
         List.of(
             MovementType.EXIT, MovementType.ENTRY, MovementType.RETURN, MovementType.ADJUSTMENT));
     return "item";
+  }
+
+  /** A catalog change ready to show: "Estoque mínimo: — → 10 pares". */
+  record ChangeRow(Instant at, String by, String field, String from, String to) {}
+
+  private ChangeRow changeRow(ItemChange change, PhysicalUnit unit) {
+    return new ChangeRow(
+        change.changedAt(),
+        change.changedBy(),
+        switch (change.field()) {
+          case MINIMUM_STOCK -> "Estoque mínimo";
+        },
+        quantityText(change.oldValue(), unit),
+        quantityText(change.newValue(), unit));
+  }
+
+  private String quantityText(String value, PhysicalUnit unit) {
+    return value == null ? "sem mínimo" : fmt.qtyUnit(new BigDecimal(value), unit);
+  }
+
+  private void fillMinimums(Model model, String search, String category) {
+    model.addAttribute("q", search == null ? "" : search);
+    model.addAttribute("categoria", category == null ? "" : category);
+    model.addAttribute("items", inCategory(queries.items(search), category));
+    model.addAttribute("categories", categories());
+    model.addAttribute("field", MINIMUM_FIELD);
+  }
+
+  private static List<StockQueries.ItemBalance> inCategory(
+      List<StockQueries.ItemBalance> items, String category) {
+    return items.stream()
+        .filter(i -> category == null || category.isBlank() || category.equals(i.category()))
+        .toList();
   }
 
   private List<String> categories() {

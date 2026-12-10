@@ -132,6 +132,9 @@ public class JpaJournalQueries implements JournalQueries {
                     "SELECT (SELECT count(*) FROM items),"
                         + " (SELECT count(*) FROM items i WHERE COALESCE((SELECT SUM(l.delta)"
                         + "   FROM movement_lines l WHERE l.item_id = i.id), 0) = 0),"
+                        + " (SELECT count(*) FROM items i WHERE i.minimum_stock > 0"
+                        + "   AND COALESCE((SELECT SUM(l.delta) FROM movement_lines l"
+                        + "   WHERE l.item_id = i.id), 0) <= i.minimum_stock),"
                         + " (SELECT count(*) FROM movements WHERE recorded_at >= :today"
                         + "   AND type <> 'INITIAL_STOCK'),"
                         + " (SELECT count(*) FROM movements WHERE recorded_at >= :week"
@@ -152,6 +155,7 @@ public class JpaJournalQueries implements JournalQueries {
         number(counts[1]),
         number(counts[2]),
         number(counts[3]),
+        number(counts[4]),
         consumption(null, since, 6),
         latest);
   }

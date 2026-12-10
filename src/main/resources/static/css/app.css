@@ -290,6 +290,15 @@ tr.row-error td.msg { color: var(--out-text); }
 .facts { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 8px 16px; margin: 6px 0 0; }
 .facts dt { font-size: .8125rem; line-height: 1.25rem; color: var(--text-2); }
 .facts dd { margin: 0; font-variant-numeric: tabular-nums; }
+/* Minimum stock: "repor" is a call to act, so it borrows the attention (amber) tone with an icon and a word. */
+.restock-flag { display: inline-flex; align-items: center; gap: 4px; margin-right: 8px; font-size: .75rem; font-weight: 600; color: var(--adjust-text); }
+.minimum-form { display: inline-flex; align-items: center; gap: 8px; margin: -4px 8px -4px 0; vertical-align: middle; }
+/* Number field with its unit beside it (not inside: "unidades" is too long to overlay a short field). */
+.qty-input { display: inline-flex; align-items: center; gap: 6px; }
+.qty-input input { width: 88px; height: 28px; text-align: right; font-variant-numeric: tabular-nums; }
+.qty-unit { min-width: 4.5em; font-size: .8125rem; color: var(--text-2); text-align: left; }
+.field-error { margin: 4px 0 0; font-size: .75rem; line-height: 1rem; color: var(--out-text); }
+.minimums label { font-weight: 400; }
 .title-tag { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
 /* ---------- Entry (Lançar) ---------- */

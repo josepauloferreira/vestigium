@@ -13,6 +13,7 @@
       </div>
       <div class="actions" sec:authorize="hasRole('OPERATOR')">
         <a class="btn btn-ghost" th:href="@{/importar}"><svg class="icon"><use href="#i-file-spreadsheet"/></svg>Importar planilha</a>
+        <a class="btn" th:href="@{/itens/minimos(categoria=${categoria})}">Definir mínimos</a>
         <a class="btn" th:href="@{/itens/novo}"><svg class="icon"><use href="#i-plus"/></svg>Novo item</a>
       </div>
     </header>
@@ -28,8 +29,10 @@
         <option th:each="c : ${categories}" th:value="${c}" th:text="${c}" th:selected="${c == categoria}">EPI</option>
       </select>
       <input type="hidden" name="zerados" th:value="${zerados}" th:if="${zerados}">
+      <input type="hidden" name="repor" th:value="${repor}" th:if="${repor}">
       <nav class="segmented" aria-label="Situação">
-        <a th:href="@{/itens(q=${q},categoria=${categoria})}" th:attrappend="aria-current=${!zerados} ? 'page'">Todos</a>
+        <a th:href="@{/itens(q=${q},categoria=${categoria})}" th:attrappend="aria-current=${!zerados and !repor} ? 'page'">Todos</a>
+        <a th:href="@{/itens(q=${q},categoria=${categoria},repor=true)}" th:attrappend="aria-current=${repor} ? 'page'">Para repor <span class="faint tnum" th:text="${restockCount}">3</span></a>
         <a th:href="@{/itens(q=${q},categoria=${categoria},zerados=true)}" th:attrappend="aria-current=${zerados} ? 'page'">Zerados <span class="faint tnum" th:text="${zeroCount}">5</span></a>
       </nav>
       <noscript><button class="btn" type="submit">Filtrar</button></noscript>
@@ -41,7 +44,8 @@
       <th:block th:if="${totalItems > 0}">
         <h3>Nenhum item encontrado</h3>
         <p th:if="${!#strings.isEmpty(q)}">Nada corresponde a “<span th:text="${q}">x</span>”. Verifique a grafia ou limpe os filtros.</p>
-        <p th:if="${#strings.isEmpty(q)}">Nenhum item com esses filtros.</p>
+        <p th:if="${#strings.isEmpty(q) and repor}">Nenhum item está no mínimo ou abaixo dele. Itens sem mínimo definido não entram nesta lista.</p>
+        <p th:if="${#strings.isEmpty(q) and !repor}">Nenhum item com esses filtros.</p>
         <a class="btn" th:href="@{/itens}">Limpar filtros</a>
       </th:block>
       <th:block th:if="${totalItems == 0}">
@@ -53,13 +57,17 @@
 
     <div class="table-wrap" th:unless="${#lists.isEmpty(items)}">
     <table class="table">
-      <thead><tr><th>Item</th><th>Categoria</th><th class="num">Saldo</th><th class="unit"><span class="sr-only">Unidade</span></th><th class="chev"></th></tr></thead>
+      <thead><tr><th>Item</th><th>Categoria</th><th class="num">Saldo</th><th class="unit"><span class="sr-only">Unidade</span></th><th class="num">Mínimo</th><th class="chev"></th></tr></thead>
       <tbody>
       <tr th:each="item : ${items}">
         <td><a class="row-link" th:href="@{/itens/{id}(id=${item.id().value()})}" th:text="${item.name()}">Luva</a></td>
         <td class="muted" th:text="${item.category()}">EPI</td>
         <td class="num strong" th:classappend="${item.balance().signum() == 0} ? 'zero'" th:text="${@fmt.qty(item.balance())}">10</td>
         <td class="unit" th:text="${@fmt.unitFor(item.balance(), item.unit())}">pares</td>
+        <td class="num">
+          <span class="restock-flag" th:if="${item.needsRestock()}"><svg class="icon icon-12" aria-hidden="true"><use href="#i-circle-alert"/></svg>repor</span>
+          <span class="muted" th:text="${item.minimumStock() != null} ? ${@fmt.qty(item.minimumStock())} : '—'">5</span>
+        </td>
         <td class="chev"><svg class="icon icon-14"><use href="#i-chevron-right"/></svg></td>
       </tr>
       </tbody>

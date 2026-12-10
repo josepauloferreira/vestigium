@@ -9,6 +9,7 @@ Every rule below has its reason; change a rule only together with its reason. To
 
 - **Blue `#0a66d1` means "you can act here", and nothing else.** It marks links, the primary button, focus rings and the active navigation icon. Item names in tables stay black so 175 rows do not turn into a wall of links.
 - **Green, red and amber mean stock direction only.** Green is in (entry, return), red is out (exit), amber is adjustment, and grey is neutral (opening stock, reversal). An exit is normal work, never shown as an error.
+- **Amber also marks "someone should act"**: the "Para repor" and "Itens zerados" figures and the "repor" flag. It always comes with an icon or a word, so it never reads as an adjustment by colour alone.
 - **Status is never colour alone.** Each movement tag has an icon and a word, and quantities carry `+` or `−` (the true minus sign).
 - **Neutrals are cool and tinted, never pure grey.** Text has three tiers (`#1d1d1f`, `#56565e`, `#6e6e76`), all AA on white and on the sidebar.
 
@@ -24,6 +25,7 @@ Every rule below has its reason; change a rule only together with its reason. To
 
 - **Be bold in one place per screen.** On an item it is the balance. On Lançar it is the item lines with their live "13 → 10 pares" preview. On Início it is a single line of figures.
 - **No cards around tables, forms or metrics.** Ledgers are hairlines on white. Metrics are one inline line where each value is a link to the list it counts, coloured only when someone should act.
+- **A number field keeps its unit beside it, not inside it.** Units like "unidades" are too long to overlay a short field without covering the digits.
 - **At most one primary button per screen, sized to its label.** Its label says what happens: "Registrar saída", "Confirmar importação", "Estornar movimento".
 - **Radii come only from 4/6/8/12px.** No pill buttons, no 16–24px "friendly" corners.
 - **Depth comes from the surface, not shadows.** The grey sidebar sits against white content, and shadows appear only on controls, popovers and dialogs.
