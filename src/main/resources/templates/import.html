@@ -2,57 +2,74 @@
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{layout :: head('Importar planilha')}"></head>
 <body>
-<header th:replace="~{layout :: topbar('estoque')}"></header>
-<main class="wrap">
-  <h1>Importar planilha</h1>
-  <div th:replace="~{layout :: messages}"></div>
-  <p class="hint">
-    Cada linha vira um item (se ainda não existir) com o seu <strong>estoque inicial</strong>.
-    A aba precisa das colunas <em>Item</em> (ou <em>Descrição</em>), <em>Unidade</em> (ou <em>Medida</em>) e
-    <em>Quantidade</em>; <em>Categoria</em> e <em>Preço unitário</em> são opcionais.
-    Primeiro aparece uma prévia; nada é gravado antes de você confirmar.
-  </p>
-  <form th:action="@{/importar(_csrf=${_csrf.token})}" method="post" enctype="multipart/form-data">
-    <div class="row">
-      <div class="field"><label for="file">Planilha (.xlsx)</label><input id="file" type="file" name="file" accept=".xlsx" required></div>
-      <div class="field"><label for="sheet">Aba <span class="muted">(vazio = primeira)</span></label>
-        <input id="sheet" name="sheet" th:value="${sheet}" list="sheet-names" placeholder="ex.: LISTA DE ESTOQUE">
-        <datalist id="sheet-names"><option th:each="s : ${sheets}" th:value="${s}"></option></datalist></div>
-      <div class="field"><label for="occurredAt">Data e hora da contagem</label>
-        <input id="occurredAt" type="datetime-local" name="occurredAt" th:value="${occurredAt}" required></div>
-    </div>
-    <p class="hint">A data da contagem é o início do controle: nenhum movimento desses itens pode ser anterior a ela.</p>
-    <button type="submit">Ver prévia</button>
-  </form>
+<div class="app">
+  <th:block th:replace="~{layout :: shell('importar')}"></th:block>
+  <main class="content"><div class="page">
+    <div th:replace="~{layout :: messages}"></div>
+    <header class="page-header">
+      <div>
+        <h1>Importar planilha</h1>
+        <p class="meta">Cada linha vira um item, se ainda não existir, com o seu estoque inicial. Nada é gravado antes de você conferir a prévia.</p>
+      </div>
+    </header>
 
-  <section th:if="${plan}">
-    <h2>Prévia: <span th:text="${file}">arquivo</span> · aba <span th:text="${sheet}">aba</span></h2>
-    <p>
-      <strong th:text="${plan.count(statuses[0])}">0</strong> itens novos ·
-      <strong th:text="${plan.count(statuses[1])}">0</strong> já cadastrados ·
-      <strong th:text="${plan.count(statuses[2])}" th:classappend="${plan.hasErrors()} ? 'bad'">0</strong> com erro
-    </p>
-    <form th:unless="${plan.hasErrors() or #lists.isEmpty(plan.rows())}" th:action="@{/importar/confirmar}" method="post">
-      <button type="submit" class="primary">Confirmar importação</button>
+    <form th:action="@{/importar(_csrf=${_csrf.token})}" method="post" enctype="multipart/form-data" class="page-form">
+      <label class="dropzone" for="file">
+        <svg class="icon icon-20"><use href="#i-file-spreadsheet"/></svg>
+        <div>Escolha a planilha <strong>.xlsx</strong></div>
+        <div class="caption">Colunas: Item (ou Descrição), Unidade (ou Medida) e Quantidade. Categoria e Preço unitário são opcionais.</div>
+        <input id="file" type="file" name="file" accept=".xlsx" required>
+      </label>
+      <div class="grid-2">
+        <div class="field">
+          <label for="sheet">Aba <span class="optional">vazio = primeira</span></label>
+          <input id="sheet" name="sheet" th:value="${sheet}" list="sheet-names" placeholder="LISTA DE ESTOQUE">
+          <datalist id="sheet-names"><option th:each="s : ${sheets}" th:value="${s}"></option></datalist>
+        </div>
+        <div class="field">
+          <label for="occurredAt">Data e hora da contagem</label>
+          <input id="occurredAt" type="datetime-local" name="occurredAt" th:value="${occurredAt}" required>
+          <p class="hint">É o início do controle: nenhum movimento desses itens pode ser anterior.</p>
+        </div>
+      </div>
+      <button type="submit" class="btn" data-busy="Lendo planilha…">Ver prévia</button>
     </form>
-    <p th:if="${plan.hasErrors()}" class="notice error">Corrija as linhas com erro na planilha e envie de novo. Nada foi gravado.</p>
-    <div class="table-scroll">
-    <table>
-      <thead><tr><th>Linha</th><th>Item</th><th>Categoria</th><th>Unidade</th><th class="num">Qtd.</th><th class="num">Preço</th><th>Resultado</th></tr></thead>
-      <tbody>
-      <tr th:each="p : ${plan.rows()}" th:classappend="${p.status() == statuses[2]} ? 'row-error'">
-        <td th:text="${p.row().line()}">2</td>
-        <td th:text="${p.row().name()}">Luva</td>
-        <td th:text="${p.row().category()}">EPI</td>
-        <td th:text="${p.row().unit() != null} ? ${@fmt.unit(p.row().unit())} : ''">par</td>
-        <td class="num" th:text="${@fmt.qty(p.row().quantity())}">10</td>
-        <td class="num" th:text="${@fmt.money(p.row().unitPrice())}"></td>
-        <td th:text="${p.message()}">Item novo</td>
-      </tr>
-      </tbody>
-    </table>
-    </div>
-  </section>
-</main>
+
+    <section th:if="${plan}">
+      <div class="section-head">
+        <h2>Prévia</h2>
+        <span class="caption" th:text="${file} + ' · aba ' + ${sheet}">ESTOQUE.xlsx · aba LISTA</span>
+      </div>
+      <dl class="metrics">
+        <div><dt>Itens novos</dt><dd th:text="${plan.count(statuses[0])}">175</dd></div>
+        <div><dt>Já cadastrados</dt><dd th:classappend="${plan.count(statuses[1]) == 0} ? 'is-zero'" th:text="${plan.count(statuses[1])}">0</dd></div>
+        <div><dt>Com erro</dt><dd th:classappend="${plan.hasErrors()} ? 'is-bad' : 'is-zero'" th:text="${plan.count(statuses[2])}">0</dd></div>
+      </dl>
+      <div th:if="${plan.hasErrors()}" class="notice notice-error" role="alert">
+        <svg class="icon"><use href="#i-circle-alert"/></svg>
+        <div>Corrija as linhas marcadas na planilha e envie de novo. Nada foi gravado.</div>
+      </div>
+      <form th:unless="${plan.hasErrors() or #lists.isEmpty(plan.rows())}" th:action="@{/importar/confirmar}" method="post" class="form-actions flush">
+        <button type="submit" class="btn btn-primary" data-busy="Importando…" th:text="'Confirmar importação de ' + ${#lists.size(plan.rows())} + (${#lists.size(plan.rows()) == 1} ? ' linha' : ' linhas')">Confirmar importação</button>
+      </form>
+      <div class="table-wrap">
+      <table class="table table-compact table-zebra">
+        <thead><tr><th class="num">Linha</th><th>Item</th><th>Categoria</th><th class="num">Qtd.</th><th class="unit">Unidade</th><th class="num">Preço un.</th><th>Resultado</th></tr></thead>
+        <tbody>
+        <tr th:each="p : ${plan.rows()}" th:classappend="${p.status() == statuses[2]} ? 'row-error'">
+          <td class="num faint mono" th:text="${p.row().line()}">2</td>
+          <td th:text="${p.row().name()}">Luva</td>
+          <td class="muted" th:text="${p.row().category()}">EPI</td>
+          <td class="num" th:text="${@fmt.qty(p.row().quantity())}">10</td>
+          <td class="unit" th:text="${p.row().unit() != null} ? ${@fmt.unit(p.row().unit())} : ''">par</td>
+          <td class="num muted" th:text="${@fmt.money(p.row().unitPrice())}"></td>
+          <td class="msg" th:text="${p.message()}">Item novo</td>
+        </tr>
+        </tbody>
+      </table>
+      </div>
+    </section>
+  </div></main>
+</div>
 </body>
 </html>

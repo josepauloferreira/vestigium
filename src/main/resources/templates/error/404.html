@@ -1,10 +1,15 @@
 <!doctype html>
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{layout :: head('Não encontrado')}"></head>
-<body>
-<main class="wrap narrow">
-  <h1>Não encontrado</h1>
-  <p>Esta página ou item não existe. <a th:href="@{/itens}">Voltar ao estoque</a>.</p>
+<body class="login-page">
+<svg th:replace="~{fragments/icons :: sprite}"></svg>
+<main class="login">
+  <div class="brand"><svg th:replace="~{layout :: mark}"></svg>Vestigium</div>
+  <div class="panel">
+    <h1>Não encontrado</h1>
+    <p class="muted">Esta página ou item não existe, ou o endereço mudou.</p>
+    <div class="form-actions"><a class="btn btn-primary" th:href="@{/}">Ir para o início</a></div>
+  </div>
 </main>
 </body>
 </html>

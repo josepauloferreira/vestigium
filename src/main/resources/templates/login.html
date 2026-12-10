@@ -1,16 +1,21 @@
 <!doctype html>
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{layout :: head('Entrar')}"></head>
-<body>
+<body class="login-page">
+<svg th:replace="~{fragments/icons :: sprite}"></svg>
 <main class="login">
-  <span class="brand">Vestigium</span>
-  <p th:if="${param.error}" class="notice error" role="alert">Usuário ou senha incorretos.</p>
-  <p th:if="${param.saiu}" class="notice ok" role="status">Você saiu.</p>
-  <form th:action="@{/login}" method="post">
-    <div class="field"><label for="username">Usuário</label><input id="username" name="username" autocomplete="username" required autofocus></div>
-    <div class="field"><label for="password">Senha</label><input id="password" name="password" type="password" autocomplete="current-password" required></div>
-    <button type="submit" class="primary">Entrar</button>
-  </form>
+  <div class="brand"><svg th:replace="~{layout :: mark}"></svg>Vestigium</div>
+  <div class="panel">
+    <h1>Entrar</h1>
+    <div th:if="${param.error}" class="notice notice-error" role="alert"><svg class="icon"><use href="#i-circle-alert"/></svg><div>Usuário ou senha incorretos.</div></div>
+    <div th:if="${param.saiu}" class="notice notice-info" role="status"><svg class="icon"><use href="#i-info"/></svg><div>Você saiu.</div></div>
+    <form th:action="@{/login}" method="post">
+      <div class="field"><label for="username">Usuário</label><input id="username" name="username" autocomplete="username" autocapitalize="off" required autofocus></div>
+      <div class="field"><label for="password">Senha</label><input id="password" name="password" type="password" autocomplete="current-password" required></div>
+      <button type="submit" class="btn btn-primary btn-lg btn-block" data-busy="Entrando…">Entrar</button>
+    </form>
+  </div>
+  <p class="foot caption">Vestigium · controle de estoque</p>
 </main>
 </body>
 </html>

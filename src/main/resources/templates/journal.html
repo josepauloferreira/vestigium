@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout :: head('Movimentos')}"></head>
+<body>
+<div class="app">
+  <th:block th:replace="~{layout :: shell('movimentos')}"></th:block>
+  <main class="content"><div class="page">
+    <div th:replace="~{layout :: messages}"></div>
+    <header class="page-header">
+      <div>
+        <h1>Movimentos</h1>
+        <p class="meta">Tudo o que entrou, saiu ou foi ajustado, do mais recente para o mais antigo.</p>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn btn-ghost" data-print><svg class="icon"><use href="#i-printer"/></svg>Imprimir</button>
+        <a sec:authorize="hasRole('OPERATOR')" class="btn btn-primary" th:href="@{/movimentos/novo}"><svg class="icon"><use href="#i-plus"/></svg>Lançar movimento</a>
+      </div>
+    </header>
+
+    <form class="toolbar" th:action="@{/movimentos}" method="get">
+      <select name="tipo" aria-label="Tipo" data-autosubmit>
+        <option value="">Todos os tipos</option>
+        <option th:each="t : ${types}" th:value="${t}" th:text="${@fmt.type(t)}" th:selected="${t == tipo}">Saída</option>
+      </select>
+      <select name="encarregado" aria-label="Encarregado" data-autosubmit>
+        <option value="">Todos os encarregados</option>
+        <option th:each="f : ${foremen}" th:value="${f.id().value()}" th:text="${f.name()}" th:selected="${encarregado != null and f.id().value() == encarregado}">João</option>
+      </select>
+      <input type="date" name="de" th:value="${de}" aria-label="De" title="De" class="date-input" data-autosubmit>
+      <span class="faint">até</span>
+      <input type="date" name="ate" th:value="${ate}" aria-label="Até" title="Até" class="date-input" data-autosubmit>
+      <noscript><button class="btn" type="submit">Filtrar</button></noscript>
+      <a class="btn btn-ghost btn-sm" th:href="@{/movimentos}" th:if="${tipo != null or encarregado != null or !#strings.isEmpty(de) or !#strings.isEmpty(ate)}"><svg class="icon icon-14"><use href="#i-x"/></svg>Limpar filtros</a>
+    </form>
+
+    <div th:if="${#lists.isEmpty(page.rows())}" class="empty">
+      <svg class="icon icon-20"><use href="#i-arrow-left-right"/></svg>
+      <h3>Nenhum movimento encontrado</h3>
+      <p>Nenhum lançamento corresponde aos filtros escolhidos.</p>
+      <a class="btn" th:href="@{/movimentos}">Limpar filtros</a>
+    </div>
+    <div class="table-wrap" th:unless="${#lists.isEmpty(page.rows())}">
+    <table class="table">
+      <thead><tr><th>Data</th><th>Tipo</th><th>Item</th><th class="num">Qtd.</th><th class="unit"><span class="sr-only">Unidade</span></th><th>Encarregado / motivo</th><th class="chev"></th></tr></thead>
+      <tbody>
+      <tr th:each="m : ${page.rows()}" th:classappend="${m.reversed()} ? 'reversed'">
+        <td class="date" th:text="${@fmt.when(m.occurredAt())}">hoje 14:32</td>
+        <td><th:block th:replace="~{layout :: tag(${m.type()})}"></th:block> <span class="caption" th:if="${m.reversed()}">estornado</span></td>
+        <td><a class="row-link" th:href="@{/movimentos/{id}(id=${m.id().value()})}" th:text="${m.firstItem()}">Bota</a>
+          <span class="sub" th:if="${m.lineCount() > 1}" th:text="'+ ' + ${m.lineCount() - 1} + (${m.lineCount() == 2} ? ' item' : ' itens')">+ 1 item</span></td>
+        <td class="num delta" th:classappend="'delta-' + ${@fmt.tone(m.type())}" th:text="${@fmt.signed(m.firstDelta())}">−2</td>
+        <td class="unit" th:text="${@fmt.unitFor(m.firstDelta(), m.firstUnit())}">pares</td>
+        <td class="muted"><span th:if="${m.foremanName()}" th:text="${m.foremanName()}">João</span><span th:if="${m.adjustmentReason()}" th:text="${@fmt.reason(m.adjustmentReason())}">Contagem</span><span th:if="${m.foremanName() == null and m.adjustmentReason() == null}">—</span></td>
+        <td class="chev"><svg class="icon icon-14"><use href="#i-chevron-right"/></svg></td>
+      </tr>
+      </tbody>
+    </table>
+    </div>
+
+    <nav class="pagination" aria-label="Páginas" th:if="${page.page() > 0 or page.hasNext()}">
+      <span class="caption tnum" th:text="'Página ' + ${page.page() + 1}">Página 1</span>
+      <div class="buttons">
+        <a class="btn btn-sm" th:classappend="${isFirst} ? 'is-disabled'" th:attrappend="aria-disabled=${isFirst} ? 'true'"
+           th:href="@{/movimentos(tipo=${tipo},encarregado=${encarregado},de=${de},ate=${ate},pagina=${page.page() - 1})}"><svg class="icon icon-14"><use href="#i-chevron-left"/></svg>Anterior</a>
+        <a class="btn btn-sm" th:classappend="${isLast} ? 'is-disabled'" th:attrappend="aria-disabled=${isLast} ? 'true'"
+           th:href="@{/movimentos(tipo=${tipo},encarregado=${encarregado},de=${de},ate=${ate},pagina=${page.page() + 1})}">Próxima<svg class="icon icon-14"><use href="#i-chevron-right"/></svg></a>
+      </div>
+    </nav>
+  </div></main>
+</div>
+</body>
+</html>

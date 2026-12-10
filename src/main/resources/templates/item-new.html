@@ -2,30 +2,38 @@
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{layout :: head('Novo item')}"></head>
 <body>
-<header th:replace="~{layout :: topbar('estoque')}"></header>
-<main class="wrap narrow">
-  <h1>Novo item</h1>
-  <div th:replace="~{layout :: messages}"></div>
-  <form th:action="@{/itens}" method="post">
-    <div class="field">
-      <label for="name">Nome</label>
-      <input id="name" name="name" th:value="${name}" maxlength="200" required autofocus placeholder="ex.: BOTA DE BORRACHA Nº 41">
-      <span class="hint">Variações com estoque próprio (bota 40 e bota 41) são itens separados.</span>
-    </div>
-    <div class="field">
-      <label for="unit">Unidade</label>
-      <select id="unit" name="unit" required>
-        <option value="">Escolha…</option>
-        <option th:each="u : ${units}" th:value="${u}" th:text="${@fmt.unit(u)}" th:selected="${u == unit}">par</option>
-      </select>
-    </div>
-    <div class="field">
-      <label for="category">Categoria <span class="muted">(opcional)</span></label>
-      <input id="category" name="category" th:value="${category}" list="categories" maxlength="100" placeholder="ex.: EPI">
-      <datalist id="categories"><option th:each="c : ${categories}" th:value="${c}"></option></datalist>
-    </div>
-    <button type="submit" class="primary">Cadastrar item</button>
-  </form>
-</main>
+<div class="app">
+  <th:block th:replace="~{layout :: shell('estoque')}"></th:block>
+  <main class="content"><div class="page-form">
+    <nav class="breadcrumb" aria-label="Caminho"><a th:href="@{/itens}">Estoque</a></nav>
+    <header class="page-header"><h1>Novo item</h1></header>
+    <div th:replace="~{layout :: messages}"></div>
+    <form th:action="@{/itens}" method="post">
+      <div class="field">
+        <label for="name">Nome</label>
+        <input id="name" name="name" th:value="${name}" maxlength="200" required autofocus placeholder="BOTA DE BORRACHA Nº 41">
+        <p class="hint">Variações com estoque próprio, como bota 40 e bota 41, são itens separados.</p>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="unit">Unidade</label>
+          <select id="unit" name="unit" required>
+            <option value="">Escolha…</option>
+            <option th:each="u : ${units}" th:value="${u}" th:text="${#strings.capitalize(@fmt.unit(u))}" th:selected="${u == unit}">Par</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="category">Categoria <span class="optional">opcional</span></label>
+          <input id="category" name="category" th:value="${category}" list="categories" maxlength="100" placeholder="EPI">
+          <datalist id="categories"><option th:each="c : ${categories}" th:value="${c}"></option></datalist>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" data-busy="Cadastrando…">Cadastrar item</button>
+        <a class="btn btn-ghost" th:href="@{/itens}">Cancelar</a>
+      </div>
+    </form>
+  </div></main>
+</div>
 </body>
 </html>

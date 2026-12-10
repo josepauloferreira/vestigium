@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout :: head('Início')}"></head>
+<body>
+<div class="app">
+  <th:block th:replace="~{layout :: shell('inicio')}"></th:block>
+  <main class="content"><div class="page">
+    <div th:replace="~{layout :: messages}"></div>
+    <header class="page-header">
+      <div>
+        <h1>Início</h1>
+        <p class="meta" th:text="${#strings.capitalize(@fmt.longDate(today))}">Quarta-feira, 10 de dezembro de 2026</p>
+      </div>
+      <div class="actions" sec:authorize="hasRole('OPERATOR')">
+        <a class="btn btn-primary" th:href="@{/movimentos/novo}"><svg class="icon"><use href="#i-plus"/></svg>Lançar movimento</a>
+      </div>
+    </header>
+
+    <dl class="metrics">
+      <div>
+        <dt>Movimentos hoje</dt>
+        <dd><a th:href="@{/movimentos}" th:classappend="${overview.movementsToday() == 0} ? 'is-zero'" th:text="${overview.movementsToday()}">0</a></dd>
+      </div>
+      <div>
+        <dt>Nesta semana</dt>
+        <dd><a th:href="@{/movimentos}" th:classappend="${overview.movementsWeek() == 0} ? 'is-zero'" th:text="${overview.movementsWeek()}">0</a></dd>
+      </div>
+      <div>
+        <dt>Itens zerados</dt>
+        <dd><a th:href="@{/itens(zerados=true)}" th:classappend="${overview.zeroItems() == 0} ? 'is-zero' : 'is-warn'" th:text="${overview.zeroItems()}">0</a>
+          <span class="caption" th:text="'de ' + ${overview.items()}">de 175</span></dd>
+      </div>
+    </dl>
+
+    <div class="split">
+      <section>
+        <div class="section-head">
+          <h2>Últimos movimentos</h2>
+          <a class="link-more" th:href="@{/movimentos}">Ver todos <svg class="icon icon-14"><use href="#i-chevron-right"/></svg></a>
+        </div>
+        <div th:if="${#lists.isEmpty(overview.latest())}" class="empty">
+          <svg class="icon icon-20"><use href="#i-arrow-left-right"/></svg>
+          <h3>Nenhum movimento ainda</h3>
+          <p>Saídas, entradas e ajustes aparecem aqui assim que forem lançados.</p>
+          <a sec:authorize="hasRole('OPERATOR')" class="btn" th:href="@{/movimentos/novo}">Lançar movimento</a>
+        </div>
+        <table class="table" th:unless="${#lists.isEmpty(overview.latest())}">
+          <thead><tr><th>Data</th><th>Tipo</th><th>Item</th><th class="num">Qtd.</th><th class="unit"></th><th>Encarregado</th></tr></thead>
+          <tbody>
+          <tr th:each="m : ${overview.latest()}" th:classappend="${m.reversed()} ? 'reversed'">
+            <td class="date" th:text="${@fmt.when(m.occurredAt())}">hoje 14:32</td>
+            <td><th:block th:replace="~{layout :: tag(${m.type()})}"></th:block></td>
+            <td><a class="row-link" th:href="@{/movimentos/{id}(id=${m.id().value()})}" th:text="${m.firstItem()}">Bota</a>
+              <span class="sub" th:if="${m.lineCount() > 1}" th:text="'+ ' + ${m.lineCount() - 1} + (${m.lineCount() == 2} ? ' item' : ' itens')">+ 1 item</span></td>
+            <td class="num delta" th:classappend="'delta-' + ${@fmt.tone(m.type())}" th:text="${@fmt.signed(m.firstDelta())}">−2</td>
+            <td class="unit" th:text="${@fmt.unitFor(m.firstDelta(), m.firstUnit())}">pares</td>
+            <td class="muted" th:text="${m.foremanName()}">João</td>
+          </tr>
+          </tbody>
+        </table>
+      </section>
+      <section>
+        <div class="section-head">
+          <h2>Mais retirados</h2>
+          <span class="caption" th:text="'últimos ' + ${days} + ' dias'">últimos 30 dias</span>
+        </div>
+        <p th:if="${#lists.isEmpty(overview.topExits())}" class="callout">Nenhuma saída nos últimos <span th:text="${days}">30</span> dias.</p>
+        <ul class="list" th:unless="${#lists.isEmpty(overview.topExits())}">
+          <li th:each="c : ${overview.topExits()}">
+            <a th:href="@{/itens/{id}(id=${c.itemId().value()})}" th:text="${c.name()}" th:title="${c.name()}">Luva</a>
+            <span class="value"><strong th:text="${@fmt.qty(c.quantity())}">12</strong> <span class="muted" th:text="${@fmt.unitFor(c.quantity(), c.unit())}">pares</span></span>
+          </li>
+        </ul>
+      </section>
+    </div>
+  </div></main>
+</div>
+</body>
+</html>

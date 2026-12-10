@@ -1,10 +1,15 @@
 <!doctype html>
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{layout :: head('Sem permissão')}"></head>
-<body>
-<main class="wrap narrow">
-  <h1>Sem permissão</h1>
-  <p>Seu usuário só pode consultar. <a th:href="@{/itens}">Voltar ao estoque</a>.</p>
+<body class="login-page">
+<svg th:replace="~{fragments/icons :: sprite}"></svg>
+<main class="login">
+  <div class="brand"><svg th:replace="~{layout :: mark}"></svg>Vestigium</div>
+  <div class="panel">
+    <h1>Sem permissão</h1>
+    <p class="muted">Seu usuário pode consultar o estoque, mas não lançar nem cadastrar.</p>
+    <div class="form-actions"><a class="btn btn-primary" th:href="@{/}">Ir para o início</a></div>
+  </div>
 </main>
 </body>
 </html>

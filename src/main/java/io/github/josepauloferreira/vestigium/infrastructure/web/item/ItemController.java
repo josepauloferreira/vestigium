@@ -1,14 +1,20 @@
 package io.github.josepauloferreira.vestigium.infrastructure.web.item;
 
 import io.github.josepauloferreira.vestigium.application.item.ItemService;
+import io.github.josepauloferreira.vestigium.application.movement.JournalQueries;
 import io.github.josepauloferreira.vestigium.application.movement.StockQueries;
 import io.github.josepauloferreira.vestigium.application.shared.BusinessRuleException;
 import io.github.josepauloferreira.vestigium.domain.item.ItemId;
 import io.github.josepauloferreira.vestigium.domain.item.PhysicalUnit;
 import io.github.josepauloferreira.vestigium.domain.movement.MovementType;
+import java.time.Clock;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,21 +29,40 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 class ItemController {
   private final StockQueries queries;
   private final ItemService items;
+  private final JournalQueries journal;
+  private final Clock clock;
 
-  /** The operator lands at the counter (entry screen); the viewer on the stock list. */
+  /** The operator lands at the counter (entry screen); the viewer on the overview. */
   @GetMapping("/")
-  String home(org.springframework.security.core.Authentication user) {
+  String home(Authentication user) {
     boolean operator =
         user != null
             && user.getAuthorities().stream()
                 .anyMatch(a -> "ROLE_OPERATOR".equals(a.getAuthority()));
-    return operator ? "redirect:/movimentos/novo" : "redirect:/itens";
+    return operator ? "redirect:/movimentos/novo" : "redirect:/inicio";
   }
 
   @GetMapping("/itens")
-  String list(@RequestParam(name = "q", required = false) String search, Model model) {
+  String list(
+      @RequestParam(name = "q", required = false) String search,
+      @RequestParam(name = "categoria", required = false) String category,
+      @RequestParam(name = "zerados", required = false) Boolean onlyZero,
+      Model model) {
+    var all = queries.items(search);
+    var shown =
+        all.stream()
+            .filter(i -> category == null || category.isBlank() || category.equals(i.category()))
+            .filter(i -> onlyZero == null || !onlyZero || i.balance().signum() == 0)
+            .toList();
     model.addAttribute("q", search == null ? "" : search);
-    model.addAttribute("items", queries.items(search));
+    model.addAttribute("categoria", category == null ? "" : category);
+    model.addAttribute("zerados", onlyZero != null && onlyZero);
+    model.addAttribute("items", shown);
+    model.addAttribute("categories", categories());
+    var everything = queries.items("");
+    model.addAttribute("totalItems", everything.size());
+    model.addAttribute(
+        "zeroCount", everything.stream().filter(i -> i.balance().signum() == 0).count());
     return "items";
   }
 
@@ -79,18 +104,20 @@ class ItemController {
     var item = queries.item(itemId).orElseThrow(() -> notFound());
     model.addAttribute("item", item);
     model.addAttribute("history", queries.history(itemId).reversed());
+    model.addAttribute(
+        "activity", journal.itemActivity(itemId, clock.instant().minus(30, ChronoUnit.DAYS)));
     model.addAttribute("reversal", MovementType.REVERSAL);
     model.addAttribute(
         "quickTypes",
-        java.util.List.of(
+        List.of(
             MovementType.EXIT, MovementType.ENTRY, MovementType.RETURN, MovementType.ADJUSTMENT));
     return "item";
   }
 
-  private java.util.List<String> categories() {
+  private List<String> categories() {
     return queries.items("").stream()
         .map(StockQueries.ItemBalance::category)
-        .filter(java.util.Objects::nonNull)
+        .filter(Objects::nonNull)
         .distinct()
         .sorted()
         .toList();

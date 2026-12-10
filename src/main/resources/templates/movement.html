@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout :: head(${title})}"></head>
+<body>
+<div class="app" th:with="m=${detail.summary()}">
+  <th:block th:replace="~{layout :: shell('movimentos')}"></th:block>
+  <main class="content"><div class="page">
+    <div th:replace="~{layout :: messages}"></div>
+    <nav class="breadcrumb" aria-label="Caminho"><a th:href="@{/movimentos}">Movimentos</a></nav>
+    <header class="page-header">
+      <div>
+        <div class="title-tag"><h1 th:text="${@fmt.type(m.type())}">Saída</h1><th:block th:replace="~{layout :: tag(${m.type()})}"></th:block></div>
+        <p class="meta tnum" th:text="${@fmt.dateTime(m.occurredAt())} + ' · registrado em ' + ${@fmt.dateTime(m.recordedAt())}">10/12/2026 14:32</p>
+      </div>
+      <div class="actions" sec:authorize="hasRole('OPERATOR')" th:if="${m.type() != reversal and !m.reversed()}">
+        <button type="button" class="btn btn-out" data-dialog="reverse-dialog"><svg class="icon"><use href="#i-rotate-ccw"/></svg>Estornar movimento</button>
+      </div>
+    </header>
+
+    <div th:if="${detail.reversedBy()}" class="notice notice-info" role="status">
+      <svg class="icon"><use href="#i-info"/></svg>
+      <div>Este movimento foi estornado e não conta mais no saldo.</div>
+      <a class="notice-action" th:href="@{/movimentos/{id}(id=${detail.reversedBy().value()})}">Ver estorno</a>
+    </div>
+    <div th:if="${m.reverses()}" class="notice notice-info" role="status">
+      <svg class="icon"><use href="#i-info"/></svg>
+      <div>Este estorno cancela um movimento anterior.</div>
+      <a class="notice-action" th:href="@{/movimentos/{id}(id=${m.reverses().value()})}">Ver movimento original</a>
+    </div>
+
+    <dl class="facts">
+      <th:block th:if="${m.foremanName()}"><dt>Encarregado</dt><dd><a th:href="@{/encarregados/{id}(id=${m.foremanId().value()})}" th:text="${m.foremanName()}">João</a></dd></th:block>
+      <th:block th:if="${m.adjustmentReason()}"><dt>Motivo</dt><dd th:text="${@fmt.reason(m.adjustmentReason())}">Contagem física</dd></th:block>
+      <dt>Observação</dt><dd th:text="${m.note() ?: '—'}">NF 1234</dd>
+      <dt>Itens</dt><dd class="tnum" th:text="${#lists.size(detail.lines())}">2</dd>
+    </dl>
+
+    <div class="section-head"><h2>Itens</h2></div>
+    <table class="table">
+      <thead><tr><th>Item</th><th class="num">Qtd.</th><th class="unit"><span class="sr-only">Unidade</span></th><th class="num">Preço un.</th><th class="chev"></th></tr></thead>
+      <tbody>
+      <tr th:each="l : ${detail.lines()}" th:classappend="${m.reversed()} ? 'reversed'">
+        <td><a class="row-link" th:href="@{/itens/{id}(id=${l.itemId().value()})}" th:text="${l.itemName()}">Bota</a></td>
+        <td class="num delta strong" th:classappend="'delta-' + ${@fmt.tone(m.type())}" th:text="${@fmt.signed(l.delta())}">−2</td>
+        <td class="unit" th:text="${@fmt.unitFor(l.delta(), l.unit())}">pares</td>
+        <td class="num muted" th:text="${l.unitPrice() != null} ? ${@fmt.money(l.unitPrice())} : '—'">—</td>
+        <td class="chev"><svg class="icon icon-14"><use href="#i-chevron-right"/></svg></td>
+      </tr>
+      </tbody>
+    </table>
+
+    <dialog id="reverse-dialog" sec:authorize="hasRole('OPERATOR')" th:if="${m.type() != reversal and !m.reversed()}" aria-labelledby="reverse-title">
+      <form th:action="@{/movimentos/{id}/estorno(id=${m.id().value()})}" method="post">
+        <input type="hidden" name="itemId" th:value="${detail.lines()[0].itemId().value()}">
+        <input type="hidden" name="voltar" value="movimento">
+        <h3 id="reverse-title">Estornar este movimento?</h3>
+        <p>O movimento inteiro é cancelado, com todos os itens. Ele continua no histórico, riscado, e o saldo volta ao que era. Depois lance o movimento correto.</p>
+        <div class="field">
+          <label for="note">Motivo do estorno</label>
+          <input id="note" name="note" maxlength="500" required placeholder="ex.: quantidade digitada errada" autofocus>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn" data-close>Cancelar</button>
+          <button type="submit" class="btn btn-danger" data-busy="Estornando…">Estornar movimento</button>
+        </div>
+      </form>
+    </dialog>
+  </div></main>
+</div>
+</body>
+</html>

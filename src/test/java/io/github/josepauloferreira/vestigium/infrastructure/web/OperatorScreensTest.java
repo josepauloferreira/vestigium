@@ -102,7 +102,7 @@ class OperatorScreensTest {
   @Test
   void eachRoleLandsOnItsHomeScreen() throws Exception {
     mvc.perform(get("/").with(OPERATOR)).andExpect(redirectedUrl("/movimentos/novo"));
-    mvc.perform(get("/").with(VIEWER)).andExpect(redirectedUrl("/itens"));
+    mvc.perform(get("/").with(VIEWER)).andExpect(redirectedUrl("/inicio"));
   }
 
   @Test
@@ -115,7 +115,7 @@ class OperatorScreensTest {
   void operatorRecordsAnEntryAndAnExitWithCommaDecimals() throws Exception {
     mvc.perform(record("ENTRY", "10").param("lines[0].unitPrice", "12,90"))
         .andExpect(redirectedUrl("/movimentos/novo?type=ENTRY"))
-        .andExpect(flash().attribute("message", "Registrado: Entrada com 1 item"));
+        .andExpect(flash().attribute("message", "Entrada registrada · 1 item"));
     mvc.perform(record("EXIT", "2,5").param("foremanId", foremanId.toString()))
         .andExpect(redirectedUrl("/movimentos/novo?type=EXIT"));
 
@@ -134,7 +134,7 @@ class OperatorScreensTest {
     mvc.perform(record("EXIT", "5").param("foremanId", foremanId.toString()))
         .andExpect(status().isOk())
         .andExpect(content().string(containsString("Saldo insuficiente")))
-        .andExpect(content().string(containsString("faltam <span>2</span>")))
+        .andExpect(content().string(containsString("faltam <span class=\"tnum\">2</span>")))
         .andExpect(content().string(containsString("type=ADJUSTMENT")));
     assertThat(balance()).isEqualByComparingTo("3");
 
@@ -225,10 +225,26 @@ class OperatorScreensTest {
           "/movimentos/novo",
           "/importar",
           "/movimentos/novo?type=ADJUSTMENT&item=x&quantity=2&direction=%2B",
-          "/itens/" + itemId().value()
+          "/itens/" + itemId().value(),
+          "/itens?categoria=x&zerados=true",
+          "/inicio",
+          "/movimentos",
+          "/movimentos?tipo=EXIT&de=2026-01-01&ate=2026-12-31&pagina=1",
+          "/encarregados/" + foremanId
         }) {
       mvc.perform(get(page).with(OPERATOR)).andExpect(status().isOk());
     }
+    mvc.perform(record("ENTRY", "5")).andExpect(status().is3xxRedirection());
+    var movement = queries.history(itemId()).getFirst().movementId().value();
+    mvc.perform(get("/movimentos/" + movement).with(OPERATOR))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("Estornar movimento")));
+    mvc.perform(get("/movimentos/" + movement).with(VIEWER))
+        .andExpect(status().isOk())
+        .andExpect(content().string(not(containsString("Estornar movimento"))));
+    mvc.perform(get("/inicio").with(VIEWER)).andExpect(status().isOk());
+    mvc.perform(get("/movimentos/" + UUID.randomUUID()).with(OPERATOR))
+        .andExpect(status().isNotFound());
     mvc.perform(get("/itens/" + UUID.randomUUID()).with(OPERATOR)).andExpect(status().isNotFound());
   }
 
