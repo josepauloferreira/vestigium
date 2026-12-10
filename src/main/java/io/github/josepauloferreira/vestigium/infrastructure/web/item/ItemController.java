@@ -24,9 +24,14 @@ class ItemController {
   private final StockQueries queries;
   private final ItemService items;
 
+  /** The operator lands at the counter (entry screen); the viewer on the stock list. */
   @GetMapping("/")
-  String home() {
-    return "redirect:/itens";
+  String home(org.springframework.security.core.Authentication user) {
+    boolean operator =
+        user != null
+            && user.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_OPERATOR".equals(a.getAuthority()));
+    return operator ? "redirect:/movimentos/novo" : "redirect:/itens";
   }
 
   @GetMapping("/itens")

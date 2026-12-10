@@ -27,7 +27,7 @@ class SecurityConfiguration {
     http.authorizeHttpRequests(
             requests ->
                 requests
-                    .requestMatchers("/login", "/webjars/**", "/css/**", "/actuator/health")
+                    .requestMatchers("/login", "/css/**", "/js/**", "/actuator/health")
                     .permitAll()
                     .requestMatchers(OPERATOR_PAGES)
                     .hasRole("OPERATOR")
@@ -35,7 +35,7 @@ class SecurityConfiguration {
                     .hasAnyRole("OPERATOR", "VIEWER")
                     .anyRequest()
                     .hasRole("OPERATOR"))
-        .formLogin(form -> form.loginPage("/login").defaultSuccessUrl("/itens", true))
+        .formLogin(form -> form.loginPage("/login").defaultSuccessUrl("/", true))
         .logout(logout -> logout.logoutSuccessUrl("/login?saiu"));
     return http.build();
   }

@@ -24,6 +24,20 @@ public interface StockQueries {
   /** Every line of the item in chronological order, with the balance after each one. */
   List<HistoryEntry> history(ItemId id);
 
+  /** The most recently recorded lines, newest first. */
+  List<RecentLine> recent(int limit);
+
+  record RecentLine(
+      MovementId movementId,
+      MovementType type,
+      Instant occurredAt,
+      ItemId itemId,
+      String itemName,
+      PhysicalUnit unit,
+      BigDecimal delta,
+      String foremanName,
+      boolean reversed) {}
+
   record ItemBalance(
       ItemId id, String name, PhysicalUnit unit, String category, BigDecimal balance) {}
 

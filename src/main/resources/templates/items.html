@@ -2,32 +2,34 @@
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{layout :: head('Estoque')}"></head>
 <body>
-<header th:replace="~{layout :: nav}"></header>
-<main class="container">
+<header th:replace="~{layout :: topbar('estoque')}"></header>
+<main class="wrap">
   <div th:replace="~{layout :: messages}"></div>
-  <div class="title-row">
-    <h1>Estoque</h1>
-    <div sec:authorize="hasRole('OPERATOR')" class="actions">
-      <a th:href="@{/importar}" role="button" class="secondary outline">Importar planilha</a>
-      <a th:href="@{/itens/novo}" role="button" class="outline">Novo item</a>
+  <div class="page-head">
+    <h1>Estoque <span class="count" th:text="${#lists.size(items)} + (${#lists.size(items)} == 1 ? ' item' : ' itens')">175 itens</span></h1>
+    <div sec:authorize="hasRole('OPERATOR')" class="links">
+      <a th:href="@{/itens/novo}">Novo item</a>
+      <a th:href="@{/importar}">Importar planilha</a>
     </div>
   </div>
-  <form th:action="@{/itens}" method="get" role="search">
-    <input type="search" name="q" th:value="${q}" placeholder="Buscar item ou categoria (ignora acentos)" autofocus>
+  <form th:action="@{/itens}" method="get" role="search" class="search">
+    <input type="search" name="q" th:value="${q}" aria-label="Buscar" placeholder="Item ou categoria — ignora acentos" autofocus>
     <button type="submit">Buscar</button>
   </form>
-  <p th:if="${#lists.isEmpty(items)}">Nenhum item encontrado.</p>
-  <table th:unless="${#lists.isEmpty(items)}" class="striped">
-    <thead><tr><th>Item</th><th>Categoria</th><th class="num">Saldo</th><th>Unidade</th></tr></thead>
+  <p th:if="${#lists.isEmpty(items) and !#strings.isEmpty(q)}">Nenhum item com “<span th:text="${q}">x</span>”. Confira a grafia ou <a th:href="@{/itens}">veja todos</a>.</p>
+  <p th:if="${#lists.isEmpty(items) and #strings.isEmpty(q)}">Nenhum item cadastrado ainda. <a sec:authorize="hasRole('OPERATOR')" th:href="@{/importar}">Importe a planilha</a></p>
+  <div class="table-scroll" th:unless="${#lists.isEmpty(items)}">
+  <table>
+    <thead><tr><th>Item</th><th>Categoria</th><th class="num">Saldo</th></tr></thead>
     <tbody>
     <tr th:each="item : ${items}" th:classappend="${item.balance().signum() == 0} ? 'zero'">
-      <td><a th:href="@{/itens/{id}(id=${item.id().value()})}" th:text="${item.name()}">Luva</a></td>
-      <td th:text="${item.category()}">EPI</td>
-      <td class="num" th:text="${@fmt.qty(item.balance())}">10</td>
-      <td th:text="${@fmt.unit(item.unit())}">par</td>
+      <td class="item"><a th:href="@{/itens/{id}(id=${item.id().value()})}" th:text="${item.name()}">Luva</a></td>
+      <td class="muted" th:text="${item.category()}">EPI</td>
+      <td class="num balance-col" th:text="${@fmt.qtyUnit(item.balance(), item.unit())}">10 pares</td>
     </tr>
     </tbody>
   </table>
+  </div>
 </main>
 </body>
 </html>

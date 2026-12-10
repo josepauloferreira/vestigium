@@ -105,6 +105,36 @@ public class JpaStockQueries implements StockQueries {
         .toList();
   }
 
+  @Override
+  public List<RecentLine> recent(int limit) {
+    return entityManager
+        .createNativeQuery(
+            "SELECT m.id, m.type, m.occurred_at, i.id, i.name, i.unit, l.delta, f.name,"
+                + " EXISTS (SELECT 1 FROM movements r WHERE r.reverses_id = m.id)"
+                + " FROM movement_lines l"
+                + " JOIN movements m ON m.id = l.movement_id"
+                + " JOIN items i ON i.id = l.item_id"
+                + " LEFT JOIN foremen f ON f.id = m.foreman_id"
+                + " ORDER BY m.recorded_at DESC, m.id, l.line_number LIMIT :limit")
+        .setParameter("limit", limit)
+        .getResultStream()
+        .map(
+            row -> {
+              Object[] c = (Object[]) row;
+              return new RecentLine(
+                  new MovementId(SqlValues.uuid(c[0])),
+                  MovementType.valueOf((String) c[1]),
+                  SqlValues.instant(c[2]),
+                  new ItemId(SqlValues.uuid(c[3])),
+                  (String) c[4],
+                  PhysicalUnit.valueOf((String) c[5]),
+                  (BigDecimal) c[6],
+                  (String) c[7],
+                  (Boolean) c[8]);
+            })
+        .toList();
+  }
+
   private static ItemBalance itemBalance(Object row) {
     Object[] c = (Object[]) row;
     return new ItemBalance(

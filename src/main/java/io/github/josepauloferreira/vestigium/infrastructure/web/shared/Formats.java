@@ -93,6 +93,52 @@ public class Formats {
     };
   }
 
+  /** Quantity with its unit in the right number: "1 par", "13 pares", "7,5 litros". */
+  public String qtyUnit(BigDecimal value, PhysicalUnit unit) {
+    if (value == null) {
+      return "";
+    }
+    return qty(value) + " " + unitFor(value, unit);
+  }
+
+  /** Unit name in the number that matches the quantity. */
+  public String unitFor(BigDecimal value, PhysicalUnit unit) {
+    boolean singular = value != null && value.abs().compareTo(BigDecimal.ONE) == 0;
+    return singular ? unit(unit) : units(unit);
+  }
+
+  public String units(PhysicalUnit unit) {
+    return switch (unit) {
+      case PAIR -> "pares";
+      case UNIT -> "unidades";
+      case LITRE -> "litros";
+      case ROLL -> "rolos";
+      case KG -> "kg";
+      case METRE -> "metros";
+    };
+  }
+
+  /** CSS class of a movement line: in, out, adjust or reversal. */
+  public String tone(MovementType type, BigDecimal delta) {
+    return switch (type) {
+      case REVERSAL -> "reversal";
+      case ADJUSTMENT -> "adjust";
+      default -> delta != null && delta.signum() < 0 ? "out" : "in";
+    };
+  }
+
+  /** Label of the button that records a movement of this type. */
+  public String recordLabel(MovementType type) {
+    return switch (type) {
+      case EXIT -> "Registrar saída";
+      case ENTRY -> "Registrar entrada";
+      case RETURN -> "Registrar devolução";
+      case ADJUSTMENT -> "Registrar ajuste";
+      case INITIAL_STOCK -> "Registrar estoque inicial";
+      case REVERSAL -> "Estornar";
+    };
+  }
+
   public String unit(PhysicalUnit unit) {
     return switch (unit) {
       case PAIR -> "par";
