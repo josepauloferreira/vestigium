@@ -36,6 +36,7 @@ Layers first, then modules (`item`, `foreman`, `movement`):
 - `domain` — `Item`, `Foreman`, `Movement` and its lines. Validation lives in constructors and factories.
 - `application` — `StockService` (stock rules, transactions), `ItemService`, `ForemanService`, the `StockQueries` read model and the repository ports.
 - `infrastructure/persistence` — JPA entities and native SQL for balances, history and search.
+- `infrastructure/web` — controllers, form parsing (`DecimalInput`), pt-BR formatting (`Formats`) and security.
 - `src/main/resources/db/migration` — Flyway owns the schema. `V6` replaced the per-type tables with `movements` + `movement_lines` (signed `delta`, so a balance is `SUM(delta)`).
 
 ## Run
@@ -43,10 +44,25 @@ Layers first, then modules (`item`, `foreman`, `movement`):
 Requirements: Java 25 (the Maven Wrapper enforces it) and Docker.
 
 ```bash
-cp .env.example .env          # local database settings
+cp .env.example .env          # then set the two passwords (at least 8 characters each)
 docker compose up -d postgres
-./mvnw spring-boot:run        # http://127.0.0.1:8080/actuator/health
+./mvnw spring-boot:run        # open http://127.0.0.1:8080
 ```
+
+## Screens
+
+Pages are server-rendered (Thymeleaf + Pico CSS), in Brazilian Portuguese:
+
+- **Estoque**: items with their current balance, searchable ignoring case and accents.
+- **Item**: balance and full history, newest first, with the balance after each line. Reversed movements are struck through; the operator can reverse a movement from here.
+- **Lançar**: one form for exit, entry, return, adjustment and initial stock, with several item lines. Numbers use a comma for decimals (`1,5`); a dot is rejected rather than guessed. When an exit is short, the page shows the missing quantity and a link that opens a prefilled adjustment.
+- **Encarregados**: list and register foremen.
+
+Two logins, configured in `.env`:
+- `OPERATOR` records movements and manages the catalog.
+- `VIEWER` only reads.
+
+The app refuses to start without both passwords. Writes need the CSRF token that the forms include. By default the server listens only on `127.0.0.1`; set `SERVER_ADDRESS=0.0.0.0` to open it to the local network.
 
 ## Test
 
@@ -59,4 +75,4 @@ Tests run against a real PostgreSQL started by Testcontainers, so Docker must be
 
 ## Status
 
-Movements, rules and queries are implemented and tested. The operator screens, login, spreadsheet import, backups and reports are the next steps.
+Movements, rules, screens and login are implemented and tested. Spreadsheet import, one-command start with backups, and consumption reports are next.
