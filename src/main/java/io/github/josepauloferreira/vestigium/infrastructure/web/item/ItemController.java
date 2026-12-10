@@ -1,5 +1,6 @@
 package io.github.josepauloferreira.vestigium.infrastructure.web.item;
 
+import io.github.josepauloferreira.vestigium.application.count.CountQueries;
 import io.github.josepauloferreira.vestigium.application.item.InvalidMinimumException;
 import io.github.josepauloferreira.vestigium.application.item.ItemRepository;
 import io.github.josepauloferreira.vestigium.application.item.ItemService;
@@ -43,6 +44,7 @@ class ItemController {
   private final ItemService items;
   private final JournalQueries journal;
   private final ItemRepository catalog;
+  private final CountQueries counts;
   private final Formats fmt;
   private final Clock clock;
 
@@ -203,6 +205,7 @@ class ItemController {
     var item = queries.item(itemId).orElseThrow(() -> notFound());
     model.addAttribute("item", item);
     model.addAttribute("history", queries.history(itemId).reversed());
+    model.addAttribute("lastCount", counts.lastCount(itemId).orElse(null));
     model.addAttribute(
         "changes", catalog.changes(itemId).stream().map(c -> changeRow(c, item.unit())).toList());
     model.addAttribute(

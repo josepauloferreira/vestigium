@@ -20,6 +20,7 @@
   <div class="nav-group">Operação</div>
   <a class="nav-item" th:href="@{/inicio}" th:attrappend="aria-current=${active == 'inicio'} ? 'page'"><svg class="icon"><use href="#i-house"/></svg>Início</a>
   <a sec:authorize="hasRole('OPERATOR')" class="nav-item" th:href="@{/movimentos/novo}" th:attrappend="aria-current=${active == 'lancar'} ? 'page'"><svg class="icon"><use href="#i-plus"/></svg>Lançar</a>
+  <a class="nav-item" th:href="@{/contagem}" th:attrappend="aria-current=${active == 'contagem'} ? 'page'"><svg class="icon"><use href="#i-clipboard-check"/></svg>Contagem</a>
   <a class="nav-item" th:href="@{/movimentos}" th:attrappend="aria-current=${active == 'movimentos'} ? 'page'"><svg class="icon"><use href="#i-arrow-left-right"/></svg>Movimentos</a>
   <a class="nav-item" th:href="@{/relatorios}" th:attrappend="aria-current=${active == 'relatorios'} ? 'page'"><svg class="icon"><use href="#i-chart-column"/></svg>Relatórios</a>
   <div class="nav-group">Cadastros</div>

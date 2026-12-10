@@ -1,5 +1,6 @@
 package io.github.josepauloferreira.vestigium.infrastructure.web.report;
 
+import io.github.josepauloferreira.vestigium.application.count.CountQueries;
 import io.github.josepauloferreira.vestigium.application.report.StockReport;
 import io.github.josepauloferreira.vestigium.application.report.StockReport.AdjustmentEntry;
 import io.github.josepauloferreira.vestigium.application.report.StockReport.GroupRow;
@@ -25,10 +26,15 @@ final class ReportWorkbook {
 
   private ReportWorkbook() {}
 
-  static void write(StockReport report, ReportPeriod period, Formats fmt, OutputStream out)
+  static void write(
+      StockReport report,
+      ReportPeriod period,
+      CountQueries.Accuracy accuracy,
+      Formats fmt,
+      OutputStream out)
       throws IOException {
     try (Workbook workbook = new Workbook(out, "Vestigium", "1.0")) {
-      summary(workbook.newWorksheet("Resumo"), report, period, fmt);
+      summary(workbook.newWorksheet("Resumo"), report, period, accuracy, fmt);
       items(workbook.newWorksheet("Itens"), report.items(), fmt);
       groups(workbook.newWorksheet("Encarregados"), "Encarregado", report.foremen());
       groups(workbook.newWorksheet("Categorias"), "Categoria", report.categories());
@@ -38,7 +44,12 @@ final class ReportWorkbook {
     }
   }
 
-  private static void summary(Worksheet ws, StockReport report, ReportPeriod period, Formats fmt) {
+  private static void summary(
+      Worksheet ws,
+      StockReport report,
+      ReportPeriod period,
+      CountQueries.Accuracy accuracy,
+      Formats fmt) {
     var t = report.totals();
     ws.value(0, 0, "Vestigium · Relatório de estoque");
     ws.style(0, 0).bold().fontSize(14).set();
@@ -59,6 +70,8 @@ final class ReportWorkbook {
       {"Itens para repor (hoje)", t.restockItems(), null},
       {"Itens parados (com saldo e sem saída)", report.idle().items(), null},
       {"Valor parado (R$, itens com preço)", report.idle().value(), MONEY},
+      {"Itens contados", accuracy.lines(), null},
+      {"Contagens que bateram", accuracy.rate(), PERCENT},
     };
     int r = 4;
     for (Object[] row : rows) {
