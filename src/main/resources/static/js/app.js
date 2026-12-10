@@ -48,3 +48,17 @@ document.addEventListener("change", function (e) {
 document.addEventListener("click", function (e) {
   if (e.target.closest("[data-print]")) window.print();
 });
+
+// Estoque mínimo: copy each suggestion into its field when the field is still empty.
+document.addEventListener("click", function (e) {
+  if (!e.target.closest("[data-fill-suggestions]")) return;
+  let filled = 0;
+  document.querySelectorAll("input[data-suggested]").forEach(function (input) {
+    if (input.value.trim() === "") {
+      input.value = input.dataset.suggested;
+      filled++;
+    }
+  });
+  const first = document.querySelector("input[data-suggested]");
+  if (filled > 0 && first) first.focus();
+});

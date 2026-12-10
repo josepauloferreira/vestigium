@@ -6,6 +6,8 @@ import io.github.josepauloferreira.vestigium.application.item.ItemRepository;
 import io.github.josepauloferreira.vestigium.application.item.ItemService;
 import io.github.josepauloferreira.vestigium.application.movement.JournalQueries;
 import io.github.josepauloferreira.vestigium.application.movement.StockQueries;
+import io.github.josepauloferreira.vestigium.application.report.MinimumSuggestions;
+import io.github.josepauloferreira.vestigium.application.report.ReportQueries;
 import io.github.josepauloferreira.vestigium.application.shared.BusinessRuleException;
 import io.github.josepauloferreira.vestigium.domain.item.ItemChange;
 import io.github.josepauloferreira.vestigium.domain.item.ItemId;
@@ -45,6 +47,7 @@ class ItemController {
   private final JournalQueries journal;
   private final ItemRepository catalog;
   private final CountQueries counts;
+  private final ReportQueries reports;
   private final Formats fmt;
   private final Clock clock;
 
@@ -92,8 +95,9 @@ class ItemController {
   String minimums(
       @RequestParam(name = "q", required = false) String search,
       @RequestParam(name = "categoria", required = false) String category,
+      @RequestParam(name = "cobertura", required = false) Integer cover,
       Model model) {
-    fillMinimums(model, search, category);
+    fillMinimums(model, search, category, cover);
     return "minimums";
   }
 
@@ -101,6 +105,7 @@ class ItemController {
   String saveMinimums(
       @RequestParam(name = "q", required = false) String search,
       @RequestParam(name = "categoria", required = false) String category,
+      @RequestParam(name = "cobertura", required = false) Integer cover,
       @RequestParam Map<String, String> params,
       Authentication user,
       Model model,
@@ -132,6 +137,7 @@ class ItemController {
               : changed == 1 ? "1 mínimo salvo" : changed + " mínimos salvos");
       redirect.addAttribute("q", search == null ? "" : search);
       redirect.addAttribute("categoria", category == null ? "" : category);
+      redirect.addAttribute("cobertura", coverDays(cover));
       return "redirect:/itens/minimos";
     } catch (BusinessRuleException | IllegalArgumentException e) {
       model.addAttribute("error", e.getMessage());
@@ -139,7 +145,7 @@ class ItemController {
       if (e instanceof InvalidMinimumException invalid) {
         model.addAttribute("invalidKey", invalid.itemId().value().toString());
       }
-      fillMinimums(model, search, category);
+      fillMinimums(model, search, category, cover);
       return "minimums";
     }
   }
@@ -207,6 +213,14 @@ class ItemController {
     model.addAttribute("history", queries.history(itemId).reversed());
     model.addAttribute("lastCount", counts.lastCount(itemId).orElse(null));
     model.addAttribute(
+        "suggestedMinimum",
+        MinimumSuggestions.suggest(
+                reports.load(clock.instant()),
+                clock.instant(),
+                MinimumSuggestions.DEFAULT_COVER_DAYS)
+            .get(itemId));
+    model.addAttribute("coverDays", MinimumSuggestions.DEFAULT_COVER_DAYS);
+    model.addAttribute(
         "changes", catalog.changes(itemId).stream().map(c -> changeRow(c, item.unit())).toList());
     model.addAttribute(
         "activity", journal.itemActivity(itemId, clock.instant().minus(30, ChronoUnit.DAYS)));
@@ -216,6 +230,12 @@ class ItemController {
         List.of(
             MovementType.EXIT, MovementType.ENTRY, MovementType.RETURN, MovementType.ADJUSTMENT));
     return "item";
+  }
+
+  private static int coverDays(Integer cover) {
+    return cover != null && MinimumSuggestions.COVER_CHOICES.contains(cover)
+        ? cover
+        : MinimumSuggestions.DEFAULT_COVER_DAYS;
   }
 
   /** A catalog change ready to show: "Estoque mínimo: — → 10 pares". */
@@ -236,7 +256,16 @@ class ItemController {
     return value == null ? "sem mínimo" : fmt.qtyUnit(new BigDecimal(value), unit);
   }
 
-  private void fillMinimums(Model model, String search, String category) {
+  private void fillMinimums(Model model, String search, String category, Integer cover) {
+    int days = coverDays(cover);
+    var suggested =
+        MinimumSuggestions.suggest(reports.load(clock.instant()), clock.instant(), days);
+    Map<String, String> suggestions = new java.util.HashMap<>();
+    suggested.forEach((id, value) -> suggestions.put(id.value().toString(), fmt.qty(value)));
+    model.addAttribute("suggestions", suggestions);
+    model.addAttribute("cobertura", days);
+    model.addAttribute("coverChoices", MinimumSuggestions.COVER_CHOICES);
+    model.addAttribute("historyDays", MinimumSuggestions.HISTORY_DAYS);
     model.addAttribute("q", search == null ? "" : search);
     model.addAttribute("categoria", category == null ? "" : category);
     model.addAttribute("items", inCategory(queries.items(search), category));

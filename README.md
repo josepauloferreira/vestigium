@@ -66,7 +66,7 @@ On the Windows PC, extract it and double-click `Instalar.bat`. No administrator 
 Pages are server-rendered (Thymeleaf + Pico CSS), in Brazilian Portuguese:
 
 - **Estoque**: items with their current balance and minimum, searchable ignoring case and accents. "Para repor" lists items at or below a positive minimum.
-- **Estoque mínimo**: one table to type the minimum of many items at once (operator).
+- **Estoque mínimo**: one table to type the minimum of many items at once (operator). Once an item has 90 days of history and some use, a suggested minimum appears: average daily use over the last 90 days × the chosen days of cover (15, 30 or 45), rounded up. "Usar sugestões nos campos vazios" copies them into the empty fields; nothing is saved until "Salvar mínimos". The item page shows the 30-day suggestion next to the minimum.
 - **Item**: balance, minimum and full history, newest first, with the balance after each line. Reversed movements are struck through; the operator can reverse a movement and change the minimum from here. Catalog changes (today: the minimum) are listed with who changed what, when, and the values before and after.
 - **Lançar**: one form for exit, entry, return, adjustment and initial stock, with several item lines. Numbers use a comma for decimals (`1,5`); a dot is rejected rather than guessed. When an exit is short, the page shows the missing quantity and a link that opens a prefilled adjustment.
 - **Relatórios** (both logins): a period dashboard (this month, last month, 30/90 days, this year or any range) with headline figures compared to the previous period; consumption per item (withdrawals, share, net out, turnover, value, ABC class, days of cover); withdrawals per foreman and per category; the ABC curve of spending; losses and adjustments; idle stock. "Baixar Excel" downloads the same data as an .xlsx with one sheet per table. Only live movements count: a reversed exit is not consumption. Values use the weighted average of the entry and opening prices; items without a price are counted and named, never valued at zero.
@@ -94,4 +94,4 @@ Tests run against a real PostgreSQL started by Testcontainers, so Docker must be
 
 ## Status
 
-Movements, rules, screens, login, spreadsheet import, the Windows kit and minimum stock are implemented. The reports dashboard with Excel export and rotating counts are implemented; suggested minimums are next.
+Movements, rules, screens, login, spreadsheet import, the Windows kit and minimum stock are implemented. Phase 5 (audit and metrics) is complete: minimum stock, reports with Excel export, rotating counts and suggested minimums.

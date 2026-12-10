@@ -54,6 +54,7 @@
             </span>
             <button type="submit" class="btn btn-sm">Salvar</button>
           </form>
+          <span class="faint" th:if="${suggestedMinimum != null}" th:text="'· sugerido ' + ${@fmt.qty(suggestedMinimum)} + ' para ' + ${coverDays} + ' dias de uso'">· sugerido 12</span>
           <span class="restock-flag" th:if="${item.needsRestock()}"><svg class="icon icon-12" aria-hidden="true"><use href="#i-circle-alert"/></svg>no mínimo ou abaixo: repor</span>
           <p class="field-error" th:if="${minimumError}" th:text="${minimumError}" role="alert">erro</p>
         </dd>
