@@ -10,6 +10,7 @@ Every rule below has its reason; change a rule only together with its reason. To
 - **Blue `#0a66d1` means "you can act here", and nothing else.** It marks links, the primary button, focus rings and the active navigation icon. Item names in tables stay black so 175 rows do not turn into a wall of links.
 - **Green, red and amber mean stock direction only.** Green is in (entry, return), red is out (exit), amber is adjustment, and grey is neutral (opening stock, reversal). An exit is normal work, never shown as an error.
 - **Amber also marks "someone should act"**: the "Para repor" and "Itens zerados" figures and the "repor" flag. It always comes with an icon or a word, so it never reads as an adjustment by colour alone.
+- **Chart bars are graphite, not blue.** A bar is a reading, not a control. Bars are relative to the largest row, and the exact figure always sits next to it.
 - **Status is never colour alone.** Each movement tag has an icon and a word, and quantities carry `+` or `−` (the true minus sign).
 - **Neutrals are cool and tinted, never pure grey.** Text has three tiers (`#1d1d1f`, `#56565e`, `#6e6e76`), all AA on white and on the sidebar.
 

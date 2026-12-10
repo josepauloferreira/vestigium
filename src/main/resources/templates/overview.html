@@ -67,7 +67,7 @@
       <section>
         <div class="section-head">
           <h2>Mais retirados</h2>
-          <span class="caption" th:text="'últimos ' + ${days} + ' dias'">últimos 30 dias</span>
+          <a class="link-more" th:href="@{/relatorios(periodo='30d')}"><span th:text="'últimos ' + ${days} + ' dias'">últimos 30 dias</span> <svg class="icon icon-14"><use href="#i-chevron-right"/></svg></a>
         </div>
         <p th:if="${#lists.isEmpty(overview.topExits())}" class="callout">Nenhuma saída nos últimos <span th:text="${days}">30</span> dias.</p>
         <ul class="list" th:unless="${#lists.isEmpty(overview.topExits())}">

@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Relatórios')}"></head>
+<body>
+<div class="app">
+  <th:block th:replace="~{layout :: shell('relatorios')}"></th:block>
+  <main class="content"><div class="page report">
+    <div th:replace="~{layout :: messages}"></div>
+    <header class="page-header">
+      <div>
+        <h1>Relatórios</h1>
+        <p class="meta tnum"><span th:text="${period.title()}">Dezembro de 2026</span> · <span th:text="${@fmt.date(period.first())} + ' a ' + ${@fmt.date(period.last())}">01/12/2026 a 31/12/2026</span></p>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn btn-ghost" data-print><svg class="icon"><use href="#i-printer"/></svg>Imprimir</button>
+        <a class="btn" th:href="@{'/relatorios.xlsx?' + ${xlsxQuery}}"><svg class="icon"><use href="#i-download"/></svg>Baixar Excel</a>
+      </div>
+    </header>
+
+    <div class="toolbar no-print">
+      <nav class="segmented" aria-label="Período">
+        <a th:each="c : ${choices}" th:href="@{/relatorios(periodo=${c[0]})}" th:text="${c[1]}" th:attrappend="aria-current=${c[0] == period.key()} ? 'page'">Este mês</a>
+      </nav>
+      <form class="range" th:action="@{/relatorios}" method="get">
+        <input type="hidden" name="periodo" value="intervalo">
+        <label class="sr-only" for="de">De</label>
+        <input id="de" type="date" name="de" th:value="${period.first()}">
+        <span class="faint">a</span>
+        <label class="sr-only" for="ate">Até</label>
+        <input id="ate" type="date" name="ate" th:value="${period.last()}">
+        <button class="btn btn-sm" type="submit" th:classappend="${period.custom()} ? 'is-current'">Ver período</button>
+      </form>
+    </div>
+
+    <div class="notice notice-info" th:if="${youngData}" role="note">
+      <svg class="icon"><use href="#i-info"/></svg>
+      <div>
+        <strong>Os relatórios ficam mais úteis com o uso.</strong>
+        <th:block th:if="${report.dataSince()}">Há movimentos registrados desde <span th:text="${@fmt.date(report.dataSince())}">10/12/2026</span>.</th:block>
+        <th:block th:unless="${report.dataSince()}">Ainda não há saídas registradas.</th:block>
+        Retiradas e consumo já aparecem; o uso por dia e os dias de cobertura de cada item aparecem depois de <span th:text="${minDays}">30</span> dias de registro.
+      </div>
+    </div>
+
+    <dl class="metrics report-metrics">
+      <div th:each="m : ${metrics}">
+        <dt th:text="${m.label()}">Retiradas</dt>
+        <dd><a th:href="${m.href()}" th:classappend="${m.warn()} ? 'is-warn'" th:text="${m.value()}">12</a></dd>
+        <dd class="caption" th:text="${m.caption()}">+3 vs. período anterior</dd>
+      </div>
+    </dl>
+
+    <!-- 1. Consumo por item -->
+    <section id="consumo" class="report-section">
+      <div class="section-head">
+        <h2>Consumo por item</h2>
+        <span class="caption tnum" th:text="${movedCount} + (${movedCount == 1} ? ' item movimentado' : ' itens movimentados')">38 itens movimentados</span>
+      </div>
+      <p class="lede">Quais itens mais saem do almoxarifado. A barra compara as retiradas; o giro mostra quanto do estoque do item foi usado no período.</p>
+      <div th:if="${#lists.isEmpty(items)}" class="empty">
+        <svg class="icon icon-20"><use href="#i-chart-column"/></svg>
+        <h3>Nenhuma saída neste período</h3>
+        <p>Assim que saídas forem lançadas, os itens aparecem aqui do mais retirado para o menos retirado.</p>
+      </div>
+      <div class="table-wrap" th:unless="${#lists.isEmpty(items)}">
+      <table class="table report-table">
+        <thead><tr>
+          <th>Item</th>
+          <th class="num">Retiradas</th>
+          <th class="barcol"><span class="sr-only">Comparação</span></th>
+          <th class="num" title="Fatia das retiradas de itens no período">% das retiradas</th>
+          <th class="num" title="Saídas menos devoluções">Saída líquida</th>
+          <th class="unit"><span class="sr-only">Unidade</span></th>
+          <th class="num" title="Saída líquida ÷ saldo médio do período">Giro</th>
+          <th class="num">Valor</th>
+          <th class="num" title="Classe na curva ABC do gasto">ABC</th>
+          <th class="num" title="Quanto tempo o saldo atual dura no ritmo dos últimos 90 dias">Dura</th>
+        </tr></thead>
+        <tbody>
+        <tr th:each="b : ${items}" th:with="r=${b.row()}">
+          <td><a class="row-link" th:href="@{/itens/{id}(id=${r.id().value()})}" th:text="${r.name()}">Luva</a>
+            <span class="sub" th:text="${r.category()}">EPI</span></td>
+          <td class="num strong" th:text="${r.withdrawals()}">12</td>
+          <td class="barcol"><span class="bar"><span th:style="|width: ${b.width()}%|"></span></span></td>
+          <td class="num" th:text="${@fmt.pct(r.withdrawalShare())}">18,2%</td>
+          <td class="num" th:text="${@fmt.qty(r.netOut())}">30</td>
+          <td class="unit" th:text="${@fmt.unitFor(r.netOut(), r.unit())}">pares</td>
+          <td class="num" th:text="${@fmt.pct(r.turnover())}">42%</td>
+          <td class="num" th:text="${r.value() != null} ? ${@fmt.money2(r.value())} : '—'" th:title="${r.value() == null} ? 'Sem preço de entrada'">R$ 10,00</td>
+          <td class="num"><span th:if="${r.abcClass()}" class="abc" th:classappend="'abc-' + ${r.abcClass()}" th:text="${r.abcClass()}">A</span><span th:unless="${r.abcClass()}" class="faint">—</span></td>
+          <td class="num">
+            <span th:if="${r.balance().signum() <= 0}" class="zero-flag">zerado</span>
+            <span th:if="${r.balance().signum() > 0 and r.daysOfCover() != null}" th:text="${r.daysOfCover() == 1} ? '1 dia' : ${r.daysOfCover()} + ' dias'">40 dias</span>
+            <span th:if="${r.balance().signum() > 0 and r.daysOfCover() == null and r.dailyUse() == null}" class="faint" th:title="'Aparece após ' + ${minDays} + ' dias de registro'">—</span>
+            <span th:if="${r.balance().signum() > 0 and r.daysOfCover() == null and r.dailyUse() != null}" class="faint">sem uso</span>
+            <span class="restock-flag" th:if="${r.needsRestock()}" title="No mínimo ou abaixo"><svg class="icon icon-12" aria-hidden="true"><use href="#i-circle-alert"/></svg></span>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="more" th:if="${movedCount > #lists.size(items)}">
+        <a th:href="@{'/relatorios?' + ${xlsxQuery} + '&todos=true#consumo'}" th:text="'Mostrar todos os ' + ${movedCount} + ' itens'">Mostrar todos</a>
+      </p>
+      <dl class="glossary">
+        <div><dt>% das retiradas</dt><dd>de cada 100 itens retirados, quantos foram este.</dd></div>
+        <div><dt>Giro</dt><dd>saída líquida ÷ saldo médio. 100% = o estoque médio foi todo usado uma vez no período.</dd></div>
+        <div><dt>Dura</dt><dd>saldo de hoje ÷ uso médio por dia dos últimos 90 dias.</dd></div>
+      </dl>
+    </section>
+
+    <!-- 2. Encarregados e categorias -->
+    <div class="split even report-section">
+      <section>
+        <div class="section-head"><h2>Por encarregado</h2><span class="caption">retiradas</span></div>
+        <p th:if="${#lists.isEmpty(foremen)}" class="callout">Nenhuma retirada no período.</p>
+        <ul class="list bars" th:unless="${#lists.isEmpty(foremen)}">
+          <li th:each="b : ${foremen}" th:with="g=${b.row()}">
+            <div class="bar-label">
+              <a th:if="${!#strings.isEmpty(g.key())}" th:href="@{/encarregados/{id}(id=${g.key()})}" th:text="${g.name()}">João</a>
+              <span th:if="${#strings.isEmpty(g.key())}" th:text="${g.name()}">—</span>
+              <span class="bar"><span th:style="|width: ${b.width()}%|"></span></span>
+            </div>
+            <span class="value"><strong th:text="${g.withdrawals()}">8</strong> <span class="muted" th:text="'· ' + ${@fmt.pct(g.share())}">· 40%</span>
+              <span class="sub" th:text="${g.items()} + (${g.items() == 1} ? ' item' : ' itens') + ' · ' + (${g.value().signum() == 0 and g.partlyUnpriced()} ? 'sem preço' : ${@fmt.money2(g.value())} + (${g.partlyUnpriced()} ? '*' : ''))">5 itens · R$ 120,00</span></span>
+          </li>
+        </ul>
+      </section>
+      <section>
+        <div class="section-head"><h2>Por categoria</h2><span class="caption">linhas retiradas</span></div>
+        <p th:if="${#lists.isEmpty(categories)}" class="callout">Nenhuma retirada no período.</p>
+        <ul class="list bars" th:unless="${#lists.isEmpty(categories)}">
+          <li th:each="b : ${categories}" th:with="g=${b.row()}">
+            <div class="bar-label">
+              <a th:href="@{/itens(categoria=${g.key()})}" th:text="${g.name()}">EPI</a>
+              <span class="bar"><span th:style="|width: ${b.width()}%|"></span></span>
+            </div>
+            <span class="value"><strong th:text="${g.withdrawals()}">8</strong> <span class="muted" th:text="'· ' + ${@fmt.pct(g.share())}">· 40%</span>
+              <span class="sub" th:text="${g.value().signum() == 0 and g.partlyUnpriced()} ? 'sem preço' : ${@fmt.money2(g.value())} + (${g.partlyUnpriced()} ? '*' : '')">R$ 120,00</span></span>
+          </li>
+        </ul>
+      </section>
+    </div>
+    <p class="footnote" th:if="${!#lists.isEmpty(foremen)}">* parte dos itens não tem preço de entrada; o valor mostrado considera só os que têm.</p>
+
+    <!-- 3. Curva ABC -->
+    <section id="abc" class="report-section">
+      <div class="section-head"><h2>Curva ABC do gasto</h2><span class="caption" th:text="${@fmt.money2(report.abc().value())} + ' consumidos com preço'">R$ 1.200,00</span></div>
+      <p class="lede">Poucos itens costumam concentrar a maior parte do gasto. A são os itens que somam os primeiros 80% do valor consumido: é neles que uma negociação ou um controle mais rígido rende mais.</p>
+      <div th:if="${#lists.isEmpty(report.abc().ranked())}" class="callout">
+        Nenhum consumo com preço neste período. O valor vem do preço informado nas entradas (nota fiscal) e no estoque inicial.
+      </div>
+      <th:block th:unless="${#lists.isEmpty(report.abc().ranked())}">
+        <div class="stack" role="img" th:aria-label="${abcLabel}">
+          <span class="seg seg-A" th:style="|width: ${abcWidths[0]}%|"></span><span class="seg seg-B" th:style="|width: ${abcWidths[1]}%|"></span><span class="seg seg-C" th:style="|width: ${abcWidths[2]}%|"></span>
+        </div>
+        <table class="table table-compact abc-table">
+          <thead><tr><th>Classe</th><th class="num">Itens</th><th class="num">Valor</th><th class="num">% do valor</th><th>Itens da classe</th></tr></thead>
+          <tbody>
+          <tr th:each="c : ${report.abc().classes()}">
+            <td><span class="abc" th:classappend="'abc-' + ${c.abcClass()}" th:text="${c.abcClass()}">A</span></td>
+            <td class="num" th:text="${c.items()}">3</td>
+            <td class="num" th:text="${@fmt.money2(c.value())}">R$ 900,00</td>
+            <td class="num strong" th:text="${@fmt.pct(c.share())}">80%</td>
+            <td class="names"><th:block th:each="r, s : ${report.abc().ranked()}" th:if="${r.abcClass() == c.abcClass() and s.index < 40}"><a th:href="@{/itens/{id}(id=${r.id().value()})}" th:text="${r.name()}">Luva</a><span class="sep">, </span></th:block></td>
+          </tr>
+          </tbody>
+        </table>
+      </th:block>
+      <p class="footnote" th:if="${report.abc().unpricedItems() > 0}" th:text="${report.abc().unpricedItems()} + (${report.abc().unpricedItems() == 1} ? ' item consumido não tem preço e ficou' : ' itens consumidos não têm preço e ficaram') + ' de fora da curva. Informe o preço nas próximas entradas com nota fiscal.'">3 itens sem preço</p>
+    </section>
+
+    <!-- 4. Ajustes -->
+    <section id="ajustes" class="report-section">
+      <div class="section-head"><h2>Perdas e ajustes</h2><span class="caption" th:text="${report.totals().adjustmentLines()} + (${report.totals().adjustmentLines() == 1} ? ' linha de ajuste' : ' linhas de ajuste')">2 ajustes</span></div>
+      <p class="lede">Diferenças entre o sistema e a prateleira. Muitos ajustes para baixo num item ou num motivo apontam onde o estoque some.</p>
+      <p th:if="${#lists.isEmpty(report.adjustments())}" class="callout">Nenhum ajuste neste período.</p>
+      <th:block th:unless="${#lists.isEmpty(report.adjustments())}">
+        <ul class="list reasons">
+          <li th:each="g : ${report.adjustmentReasons()}">
+            <span th:text="${@fmt.reason(g.reason())}">Avaria ou perda</span>
+            <span class="value"><span class="muted" th:text="${g.down()} + ' para baixo · ' + ${g.up()} + ' para cima'">2 para baixo</span>
+              <strong th:if="${g.lossValue().signum() > 0}" class="delta-out" th:text="'−' + ${@fmt.money2(g.lossValue())}">−R$ 50,00</strong></span>
+          </li>
+        </ul>
+        <div class="table-wrap">
+        <table class="table table-compact">
+          <thead><tr><th>Data</th><th>Item</th><th class="num">Qtd.</th><th class="unit"></th><th>Motivo</th><th class="num">Valor</th><th class="chev"></th></tr></thead>
+          <tbody>
+          <tr th:each="a : ${report.adjustments()}">
+            <td class="date" th:text="${@fmt.when(a.occurredAt())}">09/12 10:00</td>
+            <td><a class="row-link" th:href="@{/movimentos/{id}(id=${a.movementId().value()})}" th:text="${a.itemName()}">Bota</a>
+              <span class="sub" th:if="${a.note()}" th:text="${a.note()}">rasgou</span></td>
+            <td class="num delta" th:classappend="${a.delta().signum() < 0} ? 'delta-out' : 'delta-in'" th:text="${@fmt.signed(a.delta())}">−1</td>
+            <td class="unit" th:text="${a.unit() != null} ? ${@fmt.unitFor(a.delta(), a.unit())} : ''">par</td>
+            <td class="muted" th:text="${@fmt.reason(a.reason())}">Avaria</td>
+            <td class="num" th:text="${a.value() != null} ? ${@fmt.money2(a.value())} : '—'">−R$ 50,00</td>
+            <td class="chev"><svg class="icon icon-14"><use href="#i-chevron-right"/></svg></td>
+          </tr>
+          </tbody>
+        </table>
+        </div>
+      </th:block>
+    </section>
+
+    <!-- 5. Estoque parado -->
+    <section class="report-section">
+      <div class="section-head"><h2>Estoque parado</h2><span class="caption" th:text="${report.idle().items()} + (${report.idle().items() == 1} ? ' item' : ' itens') + ' · ' + ${@fmt.money2(report.idle().value())}">40 itens · R$ 3.000,00</span></div>
+      <p class="lede">Itens com saldo e nenhuma saída no período: dinheiro parado na prateleira. Bons candidatos a comprar menos.</p>
+      <p th:if="${#lists.isEmpty(report.idle().top())}" class="callout">Todos os itens com saldo tiveram saída no período.</p>
+      <table class="table table-compact" th:unless="${#lists.isEmpty(report.idle().top())}">
+        <thead><tr><th>Item</th><th class="num">Saldo</th><th class="unit"></th><th class="num">Valor parado</th><th class="chev"></th></tr></thead>
+        <tbody>
+        <tr th:each="r : ${report.idle().top()}">
+          <td><a class="row-link" th:href="@{/itens/{id}(id=${r.id().value()})}" th:text="${r.name()}">Luva</a></td>
+          <td class="num" th:text="${@fmt.qty(r.balance())}">12</td>
+          <td class="unit" th:text="${@fmt.unitFor(r.balance(), r.unit())}">pares</td>
+          <td class="num" th:text="${r.unitCost() != null} ? ${@fmt.money2(r.balance().multiply(r.unitCost()))} : 'sem preço'">R$ 30,00</td>
+          <td class="chev"><svg class="icon icon-14"><use href="#i-chevron-right"/></svg></td>
+        </tr>
+        </tbody>
+      </table>
+      <p class="footnote" th:if="${report.idle().items() > #lists.size(report.idle().top())}">A lista completa está no Excel, na aba “Estoque parado”.</p>
+    </section>
+  </div></main>
+</div>
+</body>
+</html>

@@ -21,6 +21,7 @@
   <a class="nav-item" th:href="@{/inicio}" th:attrappend="aria-current=${active == 'inicio'} ? 'page'"><svg class="icon"><use href="#i-house"/></svg>Início</a>
   <a sec:authorize="hasRole('OPERATOR')" class="nav-item" th:href="@{/movimentos/novo}" th:attrappend="aria-current=${active == 'lancar'} ? 'page'"><svg class="icon"><use href="#i-plus"/></svg>Lançar</a>
   <a class="nav-item" th:href="@{/movimentos}" th:attrappend="aria-current=${active == 'movimentos'} ? 'page'"><svg class="icon"><use href="#i-arrow-left-right"/></svg>Movimentos</a>
+  <a class="nav-item" th:href="@{/relatorios}" th:attrappend="aria-current=${active == 'relatorios'} ? 'page'"><svg class="icon"><use href="#i-chart-column"/></svg>Relatórios</a>
   <div class="nav-group">Cadastros</div>
   <a class="nav-item" th:href="@{/itens}" th:attrappend="aria-current=${active == 'estoque'} ? 'page'"><svg class="icon"><use href="#i-package"/></svg>Estoque</a>
   <a class="nav-item" th:href="@{/encarregados}" th:attrappend="aria-current=${active == 'encarregados'} ? 'page'"><svg class="icon"><use href="#i-hard-hat"/></svg>Encarregados</a>

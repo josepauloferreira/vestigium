@@ -167,6 +167,34 @@ public class Formats {
     return (day.getYear() == today.getYear() ? DAY_MONTH : DAY_MONTH_YEAR).format(at) + " " + time;
   }
 
+  /** A fraction as a percentage: 0.6667 becomes "66,7%", 1.2 becomes "120%". */
+  public String pct(BigDecimal fraction) {
+    if (fraction == null) {
+      return "—";
+    }
+    var format = new DecimalFormat("#,##0.#", DecimalFormatSymbols.getInstance(PT_BR));
+    return format.format(fraction.movePointRight(2)) + "%";
+  }
+
+  /** Money rounded to cents for summaries: "R$ 1.234,50". */
+  public String money2(BigDecimal value) {
+    if (value == null) {
+      return "—";
+    }
+    var format = new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(PT_BR));
+    return (value.signum() < 0 ? "−R$ " : "R$ ") + format.format(value.abs());
+  }
+
+  /** "10/12/2026". */
+  public String date(java.time.LocalDate date) {
+    return date == null ? "" : DAY_MONTH_YEAR.format(date);
+  }
+
+  /** "10/12/2026" for an instant in the local zone. */
+  public String date(Instant instant) {
+    return instant == null ? "" : DAY_MONTH_YEAR.format(instant.atZone(zone));
+  }
+
   /** "quarta-feira, 10 de dezembro de 2026". */
   public String longDate(java.time.LocalDate date) {
     return LONG_DATE.format(date);
