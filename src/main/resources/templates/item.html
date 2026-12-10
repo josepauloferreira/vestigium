@@ -2,59 +2,66 @@
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{layout :: head(${item.name()})}"></head>
 <body>
-<header th:replace="~{layout :: topbar('estoque')}"></header>
-<main class="wrap">
-  <div th:replace="~{layout :: messages}"></div>
-  <div class="item-head">
-    <div>
-      <p class="category" th:if="${item.category()}" th:text="${item.category()}">EPI</p>
-      <h1 th:text="${item.name()}">Luva</h1>
-    </div>
-    <div class="balance" th:classappend="${item.balance().signum() == 0} ? 'zero'">
-      <div class="label">Saldo</div>
-      <span class="value" th:text="${@fmt.qty(item.balance())}">13</span><span class="unit" th:text="${@fmt.unitFor(item.balance(), item.unit())}">pares</span>
-    </div>
-  </div>
-  <div sec:authorize="hasRole('OPERATOR')" class="actions">
-    <a class="button primary" th:href="@{/movimentos/novo(type='EXIT',item=${item.name()})}">Lançar saída</a>
-    <a th:href="@{/movimentos/novo(type='ENTRY',item=${item.name()})}">entrada</a>
-    <a th:href="@{/movimentos/novo(type='RETURN',item=${item.name()})}">devolução</a>
-    <a th:href="@{/movimentos/novo(type='ADJUSTMENT',item=${item.name()})}">ajuste</a>
-  </div>
+<div class="app">
+  <th:block th:replace="~{layout :: shell('estoque')}"></th:block>
+  <main class="content"><div class="page">
+    <div th:replace="~{layout :: messages}"></div>
+    <nav class="breadcrumb" aria-label="Caminho">
+      <a th:href="@{/itens}">Estoque</a>
+      <th:block th:if="${item.category()}"><svg class="icon icon-12" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+        <a th:href="@{/itens(categoria=${item.category()})}" th:text="${item.category()}">BOTA</a></th:block>
+    </nav>
+    <header class="page-header">
+      <h1 th:text="${item.name()}">Bota de borracha nº 40</h1>
+      <div class="actions">
+        <button type="button" class="btn btn-ghost" data-print><svg class="icon"><use href="#i-printer"/></svg>Imprimir ficha</button>
+        <a sec:authorize="hasRole('OPERATOR')" class="btn" th:href="@{/movimentos/novo(type='ENTRY',item=${item.name()})}">Outro lançamento</a>
+        <a sec:authorize="hasRole('OPERATOR')" class="btn btn-primary" th:href="@{/movimentos/novo(type='EXIT',item=${item.name()})}"><svg class="icon"><use href="#i-arrow-up-right"/></svg>Lançar saída</a>
+      </div>
+    </header>
 
-  <h2>Histórico</h2>
-  <p th:if="${#lists.isEmpty(history)}" class="muted">Nenhum movimento ainda. O primeiro lançamento deste item aparece aqui.</p>
-  <div class="table-scroll" th:unless="${#lists.isEmpty(history)}">
-  <table>
-    <thead><tr><th>Data</th><th>Movimento</th><th class="num">Qtd.</th><th class="num">Saldo após</th><th>Detalhes</th><th></th></tr></thead>
-    <tbody>
-    <tr th:each="h : ${history}" th:classappend="${h.reversed()} ? 'reversed'">
-      <td class="date" th:text="${@fmt.dateTime(h.occurredAt())}">01/12/2026 10:00</td>
-      <td><span class="mv" th:classappend="${@fmt.tone(h.type(), h.delta())}" th:text="${@fmt.type(h.type())}">Saída</span></td>
-      <td class="num delta" th:classappend="${@fmt.tone(h.type(), h.delta())}" th:text="${@fmt.signed(h.delta())}">−5</td>
-      <td class="num" th:text="${@fmt.qty(h.balanceAfter())}">5</td>
-      <td>
-        <span th:if="${h.foremanName()}" th:text="${h.foremanName()}">João</span>
-        <span th:if="${h.adjustmentReason()}" th:text="${@fmt.reason(h.adjustmentReason())}">Contagem</span>
-        <span th:if="${h.unitPrice()}" th:text="${@fmt.money(h.unitPrice())} + ' / ' + ${@fmt.unit(item.unit())}">R$ 1,00</span>
-        <span class="detail" th:if="${h.note()}" th:text="${h.note()}">obs</span>
-      </td>
-      <td class="keep">
-        <span th:if="${h.reversed()}" class="tag">estornado</span>
-        <details sec:authorize="hasRole('OPERATOR')" th:if="${h.type() != reversal and !h.reversed()}">
-          <summary>estornar</summary>
-          <form th:action="@{/movimentos/{id}/estorno(id=${h.movementId().value()})}" method="post">
-            <input type="hidden" name="itemId" th:value="${item.id().value()}">
-            <input name="note" aria-label="Motivo do estorno" placeholder="Motivo do estorno" maxlength="500" required>
-            <button type="submit" class="small">Estornar movimento</button>
-          </form>
-        </details>
-      </td>
-    </tr>
-    </tbody>
-  </table>
-  </div>
-  <p class="hint">Estornar cancela o movimento inteiro, com todos os itens dele. Depois lance o movimento correto.</p>
-</main>
+    <div class="detail-head">
+      <div class="figure" th:classappend="${item.balance().signum() == 0} ? 'zero'">
+        <div class="label">Saldo atual</div>
+        <div class="value"><span class="big" th:text="${@fmt.qty(item.balance())}">13</span><span class="big-unit" th:text="${@fmt.unitFor(item.balance(), item.unit())}">pares</span></div>
+        <div class="note" th:if="${activity.last()}" th:text="'Último movimento: ' + ${@fmt.when(activity.last())}">Último movimento: hoje 14:32</div>
+        <div class="note" th:unless="${activity.last()}">Ainda sem movimentos</div>
+      </div>
+      <dl class="facts">
+        <dt>Categoria</dt><dd th:text="${item.category() ?: '—'}">BOTA</dd>
+        <dt>Unidade</dt><dd th:text="${@fmt.unit(item.unit())}">par</dd>
+        <dt>Saídas em 30 dias</dt>
+        <dd><span th:text="${@fmt.qtyUnit(activity.exits(), item.unit())}">6 pares</span>
+          <span class="faint" th:if="${activity.withdrawals() > 0}" th:text="'· ' + ${activity.withdrawals()} + (${activity.withdrawals() == 1} ? ' retirada' : ' retiradas')">· 2 retiradas</span></dd>
+        <dt>Entradas em 30 dias</dt><dd th:text="${@fmt.qtyUnit(activity.entries(), item.unit())}">0 pares</dd>
+      </dl>
+    </div>
+
+    <div class="section-head"><h2>Histórico</h2><span class="caption" th:text="${#lists.size(history)} + (${#lists.size(history) == 1} ? ' movimento' : ' movimentos')">2 movimentos</span></div>
+    <div th:if="${#lists.isEmpty(history)}" class="empty">
+      <svg class="icon icon-20"><use href="#i-arrow-left-right"/></svg>
+      <h3>Nenhum movimento ainda</h3>
+      <p>O primeiro lançamento deste item aparece aqui, com o saldo depois de cada movimento.</p>
+    </div>
+    <div class="table-wrap" th:unless="${#lists.isEmpty(history)}">
+    <table class="table">
+      <thead><tr><th>Data</th><th>Tipo</th><th>Detalhes</th><th class="num">Qtd.</th><th class="num">Saldo após</th><th class="chev"></th></tr></thead>
+      <tbody>
+      <tr th:each="h : ${history}" th:classappend="${h.reversed()} ? 'reversed'">
+        <td class="date" th:text="${@fmt.when(h.occurredAt())}">hoje 14:32</td>
+        <td><th:block th:replace="~{layout :: tag(${h.type()})}"></th:block>
+          <span class="caption" th:if="${h.reversed()}">estornado</span></td>
+        <td><a class="row-link" th:href="@{/movimentos/{id}(id=${h.movementId().value()})}">
+            <span th:if="${h.foremanName()}" th:text="${h.foremanName()}">João</span><span th:if="${h.adjustmentReason()}" th:text="${@fmt.reason(h.adjustmentReason())}">Contagem</span><span th:if="${h.foremanName() == null and h.adjustmentReason() == null}" class="muted" th:text="${h.unitPrice() != null} ? ${@fmt.money(h.unitPrice())} + ' / ' + ${@fmt.unit(item.unit())} : '—'">—</span></a>
+          <span class="sub" th:if="${h.note()}" th:text="${h.note()}">obs</span></td>
+        <td class="num delta" th:classappend="'delta-' + ${@fmt.tone(h.type())}" th:text="${@fmt.signed(h.delta())}">−2</td>
+        <td class="num strong" th:text="${@fmt.qty(h.balanceAfter())}">11</td>
+        <td class="chev"><svg class="icon icon-14"><use href="#i-chevron-right"/></svg></td>
+      </tr>
+      </tbody>
+    </table>
+    </div>
+  </div></main>
+</div>
 </body>
 </html>

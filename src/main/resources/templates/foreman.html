@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head(${foreman.name()})}"></head>
+<body>
+<div class="app">
+  <th:block th:replace="~{layout :: shell('encarregados')}"></th:block>
+  <main class="content"><div class="page">
+    <nav class="breadcrumb" aria-label="Caminho"><a th:href="@{/encarregados}">Encarregados</a></nav>
+    <header class="page-header">
+      <h1 th:text="${foreman.name()}">João</h1>
+      <div class="actions"><button type="button" class="btn btn-ghost" data-print><svg class="icon"><use href="#i-printer"/></svg>Imprimir</button></div>
+    </header>
+
+    <div class="split">
+      <section>
+        <div class="section-head flush"><h2>Movimentos</h2>
+          <a class="link-more" th:href="@{/movimentos(encarregado=${foreman.id().value()})}">Ver todos <svg class="icon icon-14"><use href="#i-chevron-right"/></svg></a></div>
+        <p th:if="${#lists.isEmpty(movements)}" class="callout">Nenhuma saída ou devolução com este encarregado.</p>
+        <table class="table" th:unless="${#lists.isEmpty(movements)}">
+          <thead><tr><th>Data</th><th>Tipo</th><th>Item</th><th class="num">Qtd.</th><th class="unit"><span class="sr-only">Unidade</span></th></tr></thead>
+          <tbody>
+          <tr th:each="m : ${movements}" th:classappend="${m.reversed()} ? 'reversed'">
+            <td class="date" th:text="${@fmt.when(m.occurredAt())}">hoje</td>
+            <td><th:block th:replace="~{layout :: tag(${m.type()})}"></th:block></td>
+            <td><a class="row-link" th:href="@{/movimentos/{id}(id=${m.id().value()})}" th:text="${m.firstItem()}">Bota</a>
+              <span class="sub" th:if="${m.lineCount() > 1}" th:text="'+ ' + ${m.lineCount() - 1} + (${m.lineCount() == 2} ? ' item' : ' itens')">+1</span></td>
+            <td class="num delta" th:classappend="'delta-' + ${@fmt.tone(m.type())}" th:text="${@fmt.signed(m.firstDelta())}">−2</td>
+            <td class="unit" th:text="${@fmt.unitFor(m.firstDelta(), m.firstUnit())}">pares</td>
+          </tr>
+          </tbody>
+        </table>
+      </section>
+      <section>
+        <div class="section-head flush"><h2>O que mais retirou</h2><span class="caption" th:text="'últimos ' + ${days} + ' dias'">30 dias</span></div>
+        <p th:if="${#lists.isEmpty(taken)}" class="callout">Nenhuma retirada nos últimos <span th:text="${days}">30</span> dias.</p>
+        <ul class="list" th:unless="${#lists.isEmpty(taken)}">
+          <li th:each="c : ${taken}">
+            <a th:href="@{/itens/{id}(id=${c.itemId().value()})}" th:text="${c.name()}" th:title="${c.name()}">Luva</a>
+            <span class="value"><strong th:text="${@fmt.qty(c.quantity())}">6</strong> <span class="muted" th:text="${@fmt.unitFor(c.quantity(), c.unit())}">pares</span></span>
+          </li>
+        </ul>
+      </section>
+    </div>
+  </div></main>
+</div>
+</body>
+</html>

@@ -2,34 +2,70 @@
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{layout :: head('Estoque')}"></head>
 <body>
-<header th:replace="~{layout :: topbar('estoque')}"></header>
-<main class="wrap">
-  <div th:replace="~{layout :: messages}"></div>
-  <div class="page-head">
-    <h1>Estoque <span class="count" th:text="${#lists.size(items)} + (${#lists.size(items)} == 1 ? ' item' : ' itens')">175 itens</span></h1>
-    <div sec:authorize="hasRole('OPERATOR')" class="links">
-      <a th:href="@{/itens/novo}">Novo item</a>
-      <a th:href="@{/importar}">Importar planilha</a>
+<div class="app">
+  <th:block th:replace="~{layout :: shell('estoque')}"></th:block>
+  <main class="content"><div class="page">
+    <div th:replace="~{layout :: messages}"></div>
+    <header class="page-header">
+      <div>
+        <h1>Estoque</h1>
+        <p class="meta tnum" th:text="${totalItems} + ' itens · ' + ${#lists.size(categories)} + ' categorias'">175 itens · 12 categorias</p>
+      </div>
+      <div class="actions" sec:authorize="hasRole('OPERATOR')">
+        <a class="btn btn-ghost" th:href="@{/importar}"><svg class="icon"><use href="#i-file-spreadsheet"/></svg>Importar planilha</a>
+        <a class="btn" th:href="@{/itens/novo}"><svg class="icon"><use href="#i-plus"/></svg>Novo item</a>
+      </div>
+    </header>
+
+    <form class="toolbar" th:action="@{/itens}" method="get" role="search">
+      <div class="search">
+        <svg class="icon"><use href="#i-search"/></svg>
+        <input type="search" name="q" th:value="${q}" placeholder="Buscar item" aria-label="Buscar item ou categoria" data-search autocomplete="off">
+        <span class="kbd" aria-hidden="true">/</span>
+      </div>
+      <select name="categoria" aria-label="Categoria" data-autosubmit>
+        <option value="">Todas as categorias</option>
+        <option th:each="c : ${categories}" th:value="${c}" th:text="${c}" th:selected="${c == categoria}">EPI</option>
+      </select>
+      <input type="hidden" name="zerados" th:value="${zerados}" th:if="${zerados}">
+      <nav class="segmented" aria-label="Situação">
+        <a th:href="@{/itens(q=${q},categoria=${categoria})}" th:attrappend="aria-current=${!zerados} ? 'page'">Todos</a>
+        <a th:href="@{/itens(q=${q},categoria=${categoria},zerados=true)}" th:attrappend="aria-current=${zerados} ? 'page'">Zerados <span class="faint tnum" th:text="${zeroCount}">5</span></a>
+      </nav>
+      <noscript><button class="btn" type="submit">Filtrar</button></noscript>
+      <div class="end caption tnum" th:text="${#lists.size(items)} + ' de ' + ${totalItems}">38 de 175</div>
+    </form>
+
+    <div th:if="${#lists.isEmpty(items)}" class="empty">
+      <svg class="icon icon-20"><use href="#i-search"/></svg>
+      <th:block th:if="${totalItems > 0}">
+        <h3>Nenhum item encontrado</h3>
+        <p th:if="${!#strings.isEmpty(q)}">Nada corresponde a “<span th:text="${q}">x</span>”. Verifique a grafia ou limpe os filtros.</p>
+        <p th:if="${#strings.isEmpty(q)}">Nenhum item com esses filtros.</p>
+        <a class="btn" th:href="@{/itens}">Limpar filtros</a>
+      </th:block>
+      <th:block th:if="${totalItems == 0}">
+        <h3>Nenhum item cadastrado</h3>
+        <p>Importe a planilha de estoque ou cadastre os itens um a um.</p>
+        <a sec:authorize="hasRole('OPERATOR')" class="btn btn-primary" th:href="@{/importar}">Importar planilha</a>
+      </th:block>
     </div>
-  </div>
-  <form th:action="@{/itens}" method="get" role="search" class="search">
-    <input type="search" name="q" th:value="${q}" aria-label="Buscar" placeholder="Item ou categoria — ignora acentos" autofocus>
-    <button type="submit">Buscar</button>
-  </form>
-  <p th:if="${#lists.isEmpty(items) and !#strings.isEmpty(q)}">Nenhum item com “<span th:text="${q}">x</span>”. Confira a grafia ou <a th:href="@{/itens}">veja todos</a>.</p>
-  <p th:if="${#lists.isEmpty(items) and #strings.isEmpty(q)}">Nenhum item cadastrado ainda. <a sec:authorize="hasRole('OPERATOR')" th:href="@{/importar}">Importe a planilha</a></p>
-  <div class="table-scroll" th:unless="${#lists.isEmpty(items)}">
-  <table>
-    <thead><tr><th>Item</th><th>Categoria</th><th class="num">Saldo</th></tr></thead>
-    <tbody>
-    <tr th:each="item : ${items}" th:classappend="${item.balance().signum() == 0} ? 'zero'">
-      <td class="item"><a th:href="@{/itens/{id}(id=${item.id().value()})}" th:text="${item.name()}">Luva</a></td>
-      <td class="muted" th:text="${item.category()}">EPI</td>
-      <td class="num balance-col" th:text="${@fmt.qtyUnit(item.balance(), item.unit())}">10 pares</td>
-    </tr>
-    </tbody>
-  </table>
-  </div>
-</main>
+
+    <div class="table-wrap" th:unless="${#lists.isEmpty(items)}">
+    <table class="table">
+      <thead><tr><th>Item</th><th>Categoria</th><th class="num">Saldo</th><th class="unit"><span class="sr-only">Unidade</span></th><th class="chev"></th></tr></thead>
+      <tbody>
+      <tr th:each="item : ${items}">
+        <td><a class="row-link" th:href="@{/itens/{id}(id=${item.id().value()})}" th:text="${item.name()}">Luva</a></td>
+        <td class="muted" th:text="${item.category()}">EPI</td>
+        <td class="num strong" th:classappend="${item.balance().signum() == 0} ? 'zero'" th:text="${@fmt.qty(item.balance())}">10</td>
+        <td class="unit" th:text="${@fmt.unitFor(item.balance(), item.unit())}">pares</td>
+        <td class="chev"><svg class="icon icon-14"><use href="#i-chevron-right"/></svg></td>
+      </tr>
+      </tbody>
+    </table>
+    </div>
+  </div></main>
+</div>
 </body>
 </html>

@@ -27,7 +27,8 @@ class SecurityConfiguration {
     http.authorizeHttpRequests(
             requests ->
                 requests
-                    .requestMatchers("/login", "/css/**", "/js/**", "/actuator/health")
+                    .requestMatchers(
+                        "/login", "/css/**", "/js/**", "/favicon.svg", "/actuator/health")
                     .permitAll()
                     .requestMatchers(OPERATOR_PAGES)
                     .hasRole("OPERATOR")

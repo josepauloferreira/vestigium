@@ -80,13 +80,12 @@ class MovementController {
   String record(@ModelAttribute MovementForm form, Model model, RedirectAttributes redirect) {
     try {
       Movement movement = stock.record(toMovement(form));
+      int lines = movement.lines().size();
       redirect.addFlashAttribute(
           "message",
-          "Registrado: "
-              + fmt.type(movement.type())
-              + " com "
-              + movement.lines().size()
-              + (movement.lines().size() == 1 ? " item" : " itens"));
+          fmt.recordedMessage(movement.type()) + " · " + lines + (lines == 1 ? " item" : " itens"));
+      redirect.addFlashAttribute("messageLink", "/movimentos/" + movement.id().value());
+      redirect.addFlashAttribute("messageLinkText", "Ver movimento");
       return "redirect:/movimentos/novo?type=" + movement.type();
     } catch (InsufficientStockException e) {
       model.addAttribute("error", e.getMessage());
@@ -102,6 +101,7 @@ class MovementController {
       @PathVariable UUID id,
       @RequestParam UUID itemId,
       @RequestParam(required = false) String note,
+      @RequestParam(required = false) String voltar,
       RedirectAttributes redirect) {
     try {
       stock.reverse(new MovementId(id), note);
@@ -109,7 +109,7 @@ class MovementController {
     } catch (BusinessRuleException | IllegalArgumentException e) {
       redirect.addFlashAttribute("error", e.getMessage());
     }
-    return "redirect:/itens/" + itemId;
+    return "movimento".equals(voltar) ? "redirect:/movimentos/" + id : "redirect:/itens/" + itemId;
   }
 
   private String showForm(MovementForm form, Model model) {
@@ -129,9 +129,10 @@ class MovementController {
                     java.util.Map.of(
                         "name", i.name(),
                         "balance", i.balance().toPlainString(),
-                        "label", fmt.qtyUnit(i.balance(), i.unit())))
+                        "label", fmt.qtyUnit(i.balance(), i.unit()),
+                        "unit", fmt.unit(i.unit()),
+                        "units", fmt.units(i.unit())))
             .toList());
-    model.addAttribute("recent", queries.recent(12));
     return "movement-new";
   }
 

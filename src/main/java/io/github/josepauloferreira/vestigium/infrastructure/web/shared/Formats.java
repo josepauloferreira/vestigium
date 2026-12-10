@@ -21,6 +21,11 @@ public class Formats {
   private static final DateTimeFormatter DATE_TIME =
       DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
   private static final DateTimeFormatter INPUT = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm");
+  private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
+  private static final DateTimeFormatter DAY_MONTH = DateTimeFormatter.ofPattern("dd/MM");
+  private static final DateTimeFormatter DAY_MONTH_YEAR = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+  private static final DateTimeFormatter LONG_DATE =
+      DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM 'de' yyyy", PT_BR);
 
   private final ZoneId zone;
 
@@ -98,7 +103,7 @@ public class Formats {
     if (value == null) {
       return "";
     }
-    return qty(value) + " " + unitFor(value, unit);
+    return qty(value) + "\u00a0" + unitFor(value, unit);
   }
 
   /** Unit name in the number that matches the quantity. */
@@ -118,12 +123,64 @@ public class Formats {
     };
   }
 
-  /** CSS class of a movement line: in, out, adjust or reversal. */
+  /** Ledger tone of a movement type: in, out, adjust or neutral (opening balance, reversal). */
   public String tone(MovementType type, BigDecimal delta) {
     return switch (type) {
-      case REVERSAL -> "reversal";
+      case ENTRY, RETURN -> "in";
+      case EXIT -> "out";
       case ADJUSTMENT -> "adjust";
-      default -> delta != null && delta.signum() < 0 ? "out" : "in";
+      case INITIAL_STOCK, REVERSAL -> "neutral";
+    };
+  }
+
+  public String tone(MovementType type) {
+    return tone(type, null);
+  }
+
+  /** Lucide icon id of a movement type. */
+  public String icon(MovementType type) {
+    return switch (type) {
+      case ENTRY -> "arrow-down-left";
+      case EXIT -> "arrow-up-right";
+      case RETURN -> "undo-2";
+      case ADJUSTMENT -> "sliders-horizontal";
+      case REVERSAL -> "rotate-ccw";
+      case INITIAL_STOCK -> "flag";
+    };
+  }
+
+  /** Short date for tables: "hoje 14:32", "ontem 09:10", "09/12 14:32", or with the year. */
+  public String when(Instant instant) {
+    if (instant == null) {
+      return "";
+    }
+    var at = instant.atZone(zone);
+    var today = LocalDateTime.now(zone).toLocalDate();
+    var day = at.toLocalDate();
+    String time = TIME.format(at);
+    if (day.equals(today)) {
+      return "hoje " + time;
+    }
+    if (day.equals(today.minusDays(1))) {
+      return "ontem " + time;
+    }
+    return (day.getYear() == today.getYear() ? DAY_MONTH : DAY_MONTH_YEAR).format(at) + " " + time;
+  }
+
+  /** "quarta-feira, 10 de dezembro de 2026". */
+  public String longDate(java.time.LocalDate date) {
+    return LONG_DATE.format(date);
+  }
+
+  /** Confirmation after recording: "Saída registrada", "Ajuste registrado". */
+  public String recordedMessage(MovementType type) {
+    return switch (type) {
+      case EXIT -> "Saída registrada";
+      case ENTRY -> "Entrada registrada";
+      case RETURN -> "Devolução registrada";
+      case ADJUSTMENT -> "Ajuste registrado";
+      case INITIAL_STOCK -> "Estoque inicial registrado";
+      case REVERSAL -> "Estorno registrado";
     };
   }
 

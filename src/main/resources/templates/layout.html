@@ -4,29 +4,66 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title th:text="${title} + ' · Vestigium'">Vestigium</title>
+  <link rel="icon" th:href="@{/favicon.svg}" type="image/svg+xml">
   <link rel="stylesheet" th:href="@{/css/app.css}">
+  <script th:src="@{/js/app.js}" defer></script>
 </head>
 <body>
-<header th:fragment="topbar(active)" class="topbar">
-  <div class="wrap">
-    <a th:href="@{/}" class="brand">Vestigium</a>
-    <nav aria-label="Principal">
-      <a sec:authorize="hasRole('OPERATOR')" th:href="@{/movimentos/novo}" th:classappend="${active == 'lancar'} ? 'active'"
-         th:attrappend="aria-current=${active == 'lancar'} ? 'page'">Lançar</a>
-      <a th:href="@{/itens}" th:classappend="${active == 'estoque'} ? 'active'"
-         th:attrappend="aria-current=${active == 'estoque'} ? 'page'">Estoque</a>
-      <a th:href="@{/encarregados}" th:classappend="${active == 'encarregados'} ? 'active'"
-         th:attrappend="aria-current=${active == 'encarregados'} ? 'page'">Encarregados</a>
-    </nav>
-    <div class="user">
-      <span sec:authentication="name">usuário</span>
-      <form th:action="@{/logout}" method="post"><button type="submit" class="link">Sair</button></form>
+
+<!-- Logo: a stack of ledger lines -->
+<svg th:fragment="mark" class="brand-mark" viewBox="0 0 20 20" aria-hidden="true">
+  <rect x="2" y="2" width="16" height="16" rx="4" fill="currentColor"/>
+  <path d="M6 7h8M6 10h8M6 13h5" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+</svg>
+
+<th:block th:fragment="navlinks(active)">
+  <div class="nav-group">Operação</div>
+  <a class="nav-item" th:href="@{/inicio}" th:attrappend="aria-current=${active == 'inicio'} ? 'page'"><svg class="icon"><use href="#i-house"/></svg>Início</a>
+  <a sec:authorize="hasRole('OPERATOR')" class="nav-item" th:href="@{/movimentos/novo}" th:attrappend="aria-current=${active == 'lancar'} ? 'page'"><svg class="icon"><use href="#i-plus"/></svg>Lançar</a>
+  <a class="nav-item" th:href="@{/movimentos}" th:attrappend="aria-current=${active == 'movimentos'} ? 'page'"><svg class="icon"><use href="#i-arrow-left-right"/></svg>Movimentos</a>
+  <div class="nav-group">Cadastros</div>
+  <a class="nav-item" th:href="@{/itens}" th:attrappend="aria-current=${active == 'estoque'} ? 'page'"><svg class="icon"><use href="#i-package"/></svg>Estoque</a>
+  <a class="nav-item" th:href="@{/encarregados}" th:attrappend="aria-current=${active == 'encarregados'} ? 'page'"><svg class="icon"><use href="#i-hard-hat"/></svg>Encarregados</a>
+  <th:block sec:authorize="hasRole('OPERATOR')">
+    <div class="nav-group">Ferramentas</div>
+    <a class="nav-item" th:href="@{/importar}" th:attrappend="aria-current=${active == 'importar'} ? 'page'"><svg class="icon"><use href="#i-file-spreadsheet"/></svg>Importar planilha</a>
+  </th:block>
+</th:block>
+
+<th:block th:fragment="shell(active)">
+  <svg th:replace="~{fragments/icons :: sprite}"></svg>
+  <aside class="sidebar" aria-label="Navegação">
+    <a class="brand" th:href="@{/}"><svg th:replace="~{layout :: mark}"></svg>Vestigium</a>
+    <nav><th:block th:replace="~{layout :: navlinks(${active})}"></th:block></nav>
+    <div class="sidebar-foot">
+      <div class="who">
+        <div class="name" sec:authentication="name">usuário</div>
+        <div class="caption" sec:authorize="hasRole('OPERATOR')">Operador</div>
+        <div class="caption" sec:authorize="!hasRole('OPERATOR')">Consulta</div>
+      </div>
+      <form th:action="@{/logout}" method="post">
+        <button type="submit" class="btn btn-ghost btn-icon btn-sm" aria-label="Sair" title="Sair"><svg class="icon"><use href="#i-log-out"/></svg></button>
+      </form>
     </div>
-  </div>
-</header>
+  </aside>
+  <header class="topbar">
+    <a class="brand" th:href="@{/}"><svg th:replace="~{layout :: mark}"></svg>Vestigium</a>
+    <details>
+      <summary>Menu <svg class="icon icon-14"><use href="#i-chevron-down"/></svg></summary>
+      <nav class="menu"><th:block th:replace="~{layout :: navlinks(${active})}"></th:block>
+        <form th:action="@{/logout}" method="post"><button type="submit" class="nav-item menu-logout"><svg class="icon"><use href="#i-log-out"/></svg>Sair</button></form>
+      </nav>
+    </details>
+  </header>
+</th:block>
+
 <div th:fragment="messages">
-  <p th:if="${message}" class="notice ok" role="status" th:text="${message}">ok</p>
-  <p th:if="${error}" class="notice error" role="alert" th:text="${error}">erro</p>
+  <div th:if="${error}" class="notice notice-error" role="alert"><svg class="icon"><use href="#i-circle-alert"/></svg><div th:text="${error}">erro</div></div>
+  <div th:if="${message}" class="toast" role="status"><svg class="icon"><use href="#i-circle-check"/></svg><span th:text="${message}">ok</span>
+    <a th:if="${messageLink}" th:href="${messageLink}" th:text="${messageLinkText}">Ver</a></div>
 </div>
+
+<th:block th:fragment="tag(type)"><span class="tag" th:classappend="|tag-${@fmt.tone(type)} tag-${type}|" th:text="${@fmt.type(type)}">Saída</span></th:block>
+
 </body>
 </html>

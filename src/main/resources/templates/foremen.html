@@ -2,19 +2,39 @@
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{layout :: head('Encarregados')}"></head>
 <body>
-<header th:replace="~{layout :: topbar('encarregados')}"></header>
-<main class="wrap narrow">
-  <h1>Encarregados</h1>
-  <div th:replace="~{layout :: messages}"></div>
-  <form sec:authorize="hasRole('OPERATOR')" th:action="@{/encarregados}" method="post" class="search">
-    <input name="name" th:value="${name}" aria-label="Nome do encarregado" placeholder="Nome do encarregado" maxlength="200" required>
-    <button type="submit">Cadastrar</button>
-  </form>
-  <p th:if="${#lists.isEmpty(foremen)}" class="muted">Nenhum encarregado ainda. Saídas e devoluções precisam de um encarregado responsável.</p>
-  <table th:unless="${#lists.isEmpty(foremen)}">
-    <thead><tr><th>Nome</th></tr></thead>
-    <tbody><tr th:each="f : ${foremen}"><td th:text="${f.name()}">João</td></tr></tbody>
-  </table>
-</main>
+<div class="app">
+  <th:block th:replace="~{layout :: shell('encarregados')}"></th:block>
+  <main class="content"><div class="page">
+    <div th:replace="~{layout :: messages}"></div>
+    <header class="page-header">
+      <div>
+        <h1>Encarregados</h1>
+        <p class="meta">Responsáveis pelas saídas e devoluções.</p>
+      </div>
+    </header>
+
+    <form sec:authorize="hasRole('OPERATOR')" class="toolbar" th:action="@{/encarregados}" method="post">
+      <input name="name" th:value="${name}" aria-label="Nome do novo encarregado" placeholder="Nome do novo encarregado" maxlength="200" required class="name-input" th:attrappend="aria-invalid=${error != null} ? 'true'">
+      <button type="submit" class="btn" data-busy="Cadastrando…"><svg class="icon"><use href="#i-plus"/></svg>Cadastrar</button>
+    </form>
+
+    <div th:if="${#lists.isEmpty(foremen)}" class="empty">
+      <svg class="icon icon-20"><use href="#i-hard-hat"/></svg>
+      <h3>Nenhum encarregado ainda</h3>
+      <p>Toda saída e devolução precisa de um encarregado responsável. Cadastre o primeiro acima.</p>
+    </div>
+    <table class="table" th:unless="${#lists.isEmpty(foremen)}">
+      <thead><tr><th>Nome</th><th class="num" th:text="'Retiradas (' + ${days} + ' dias)'">Retiradas (30 dias)</th><th>Última retirada</th><th class="chev"></th></tr></thead>
+      <tbody>
+      <tr th:each="f : ${foremen}">
+        <td><a class="row-link" th:href="@{/encarregados/{id}(id=${f.id().value()})}" th:text="${f.name()}">João</a></td>
+        <td class="num" th:classappend="${f.withdrawals() == 0} ? 'zero'" th:text="${f.withdrawals()}">3</td>
+        <td class="date" th:text="${f.last() != null} ? ${@fmt.when(f.last())} : '—'">ontem 09:10</td>
+        <td class="chev"><svg class="icon icon-14"><use href="#i-chevron-right"/></svg></td>
+      </tr>
+      </tbody>
+    </table>
+  </div></main>
+</div>
 </body>
 </html>

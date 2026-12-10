@@ -2,109 +2,103 @@
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{layout :: head('Lançar')}"></head>
 <body>
-<header th:replace="~{layout :: topbar('lancar')}"></header>
-<main class="wrap entry">
-  <section>
-    <h1>Lançar</h1>
-    <div th:unless="${shortages}" th:replace="~{layout :: messages}"></div>
-    <div th:if="${shortages}" class="notice warn" role="alert">
-      <strong>Saldo insuficiente.</strong> Se a prateleira tem mais do que o sistema mostra, registre o ajuste e depois repita o lançamento.
-      <ul>
-        <li th:each="s : ${shortages}">
-          <strong th:text="${s.item()}">Luva</strong>: saldo <span th:text="${s.balance()}">3 pares</span>, faltam <span th:text="${s.missing()}">2</span>.
-          <a th:href="${s.adjustUrl()}">Registrar ajuste de +<span th:text="${s.missing()}">2</span></a>
-        </li>
-      </ul>
+<div class="app">
+  <th:block th:replace="~{layout :: shell('lancar')}"></th:block>
+  <main class="content"><div class="page-entry">
+    <th:block th:unless="${shortages}"><div th:replace="~{layout :: messages}"></div></th:block>
+    <header class="page-header"><h1>Lançar</h1></header>
+
+    <div th:if="${shortages}" class="notice notice-warning" role="alert">
+      <svg class="icon"><use href="#i-triangle-alert"/></svg>
+      <div>
+        <strong>Saldo insuficiente.</strong> Nada foi registrado. Se a prateleira tem mais do que o sistema mostra, registre um ajuste e lance de novo.
+        <ul>
+          <li th:each="s : ${shortages}">
+            <strong th:text="${s.item()}">Luva</strong>: saldo <span class="tnum" th:text="${s.balance()}">3 pares</span>, faltam <span class="tnum" th:text="${s.missing()}">2</span>.
+            <a class="notice-action" th:href="${s.adjustUrl()}">Registrar ajuste de +<span th:text="${s.missing()}">2</span></a>
+          </li>
+        </ul>
+      </div>
     </div>
 
     <form th:action="@{/movimentos}" th:object="${form}" method="post" id="movement-form">
-      <fieldset class="types">
+      <fieldset class="segmented segmented-lg entry-type">
         <legend class="sr-only">Tipo de movimento</legend>
-        <label th:each="t : ${types}">
-          <input type="radio" th:field="*{type}" th:value="${t}">
-          <span th:text="${@fmt.type(t)}">Saída</span>
-        </label>
+        <label th:each="t : ${types}"><input type="radio" th:field="*{type}" th:value="${t}"><span class="dot" th:classappend="'dot-' + ${@fmt.tone(t)}"></span><span th:text="${@fmt.type(t)}">Saída</span></label>
       </fieldset>
 
-      <div id="lines">
-        <div th:each="line, s : *{lines}" class="line row">
-          <div class="field">
-            <label th:for="|lines${s.index}.item|">Item</label>
-            <input th:field="*{lines[__${s.index}__].item}" list="item-names" autocomplete="off" placeholder="Digite parte do nome" th:autofocus="${s.index == 0}">
-            <div class="item-balance" aria-live="polite"></div>
-          </div>
-          <div class="field qty" data-show="ADJUSTMENT">
-            <label th:for="|lines${s.index}.direction|">Sentido</label>
-            <select th:field="*{lines[__${s.index}__].direction}">
-              <option value="+">+ aumenta</option>
-              <option value="-">− diminui</option>
-            </select>
-          </div>
-          <div class="field qty">
-            <label th:for="|lines${s.index}.quantity|">Quantidade</label>
-            <input th:field="*{lines[__${s.index}__].quantity}" inputmode="decimal" placeholder="ex.: 2 ou 1,5">
-          </div>
-          <div class="field qty" data-show="ENTRY INITIAL_STOCK">
-            <label th:for="|lines${s.index}.unitPrice|">Preço un. (R$)</label>
-            <input th:field="*{lines[__${s.index}__].unitPrice}" inputmode="decimal" placeholder="opcional">
-          </div>
-        </div>
-      </div>
-      <p><button type="button" class="link" id="add-line">+ adicionar item</button></p>
-
-      <div class="row">
+      <div class="grid-3">
         <div class="field" data-show="EXIT RETURN">
           <label for="foremanId">Encarregado</label>
           <select th:field="*{foremanId}">
             <option value="">Escolha…</option>
             <option th:each="f : ${foremen}" th:value="${f.id().value()}" th:text="${f.name()}">João</option>
           </select>
-          <span class="hint" th:if="${#lists.isEmpty(foremen)}">Nenhum encarregado. <a th:href="@{/encarregados}">Cadastre aqui</a>.</span>
+          <p class="hint" th:if="${#lists.isEmpty(foremen)}">Nenhum encarregado ainda. <a th:href="@{/encarregados}">Cadastrar</a></p>
         </div>
         <div class="field" data-show="ADJUSTMENT">
           <label for="reason">Motivo do ajuste</label>
           <select th:field="*{reason}">
             <option value="">Escolha…</option>
-            <option th:each="r : ${reasons}" th:value="${r}" th:text="${@fmt.reason(r)}">Contagem</option>
+            <option th:each="r : ${reasons}" th:value="${r}" th:text="${@fmt.reason(r)}">Contagem física</option>
           </select>
         </div>
         <div class="field">
           <label for="occurredAt">Data e hora</label>
           <input type="datetime-local" th:field="*{occurredAt}" required>
         </div>
+        <div class="field">
+          <label for="note">Observação <span class="optional">opcional</span></label>
+          <input th:field="*{note}" maxlength="500" placeholder="NF, obra, pedido…">
+        </div>
       </div>
-      <div class="field">
-        <label for="note">Observação <span class="muted">(opcional)</span></label>
-        <input th:field="*{note}" maxlength="500" placeholder="ex.: NF 1234, pedido da obra X">
+
+      <div class="lines">
+        <div class="lines-head" aria-hidden="true"><span>Item</span><span>Quantidade</span><span class="r">Saldo</span><span></span></div>
+        <div id="lines">
+          <div th:each="line, s : *{lines}" class="line">
+            <div class="field">
+              <label class="sr-only" th:for="|lines${s.index}.item|">Item</label>
+              <input th:field="*{lines[__${s.index}__].item}" list="item-names" autocomplete="off" placeholder="Digite parte do nome" th:autofocus="${s.index == 0}">
+              <div class="live" aria-live="polite"></div>
+            </div>
+            <div class="field">
+              <div class="qty-wrap">
+                <select th:field="*{lines[__${s.index}__].direction}" data-show="ADJUSTMENT" aria-label="Sentido do ajuste">
+                  <option value="+">+</option>
+                  <option value="-">−</option>
+                </select>
+                <div class="affix grow">
+                  <label class="sr-only" th:for="|lines${s.index}.quantity|">Quantidade</label>
+                  <input th:field="*{lines[__${s.index}__].quantity}" inputmode="decimal" placeholder="0">
+                  <span class="suffix"></span>
+                </div>
+              </div>
+              <div class="price" data-show="ENTRY INITIAL_STOCK">
+                <label class="sr-only" th:for="|lines${s.index}.unitPrice|">Preço unitário</label>
+                <input th:field="*{lines[__${s.index}__].unitPrice}" inputmode="decimal" placeholder="Preço un. R$ (opcional)">
+              </div>
+            </div>
+            <div class="preview" aria-live="polite"></div>
+            <button type="button" class="btn btn-ghost btn-icon remove" aria-label="Remover linha" title="Remover linha"><svg class="icon"><use href="#i-x"/></svg></button>
+          </div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm add-line" id="add-line"><svg class="icon icon-14"><use href="#i-plus"/></svg>Adicionar item</button>
       </div>
-      <button type="submit" class="primary" id="submit" th:text="${@fmt.recordLabel(form.type)}">Registrar saída</button>
+
+      <div class="action-bar">
+        <span class="summary" id="summary"></span>
+        <a class="btn btn-ghost" th:href="@{/movimentos/novo(type=${form.type})}">Limpar</a>
+        <button type="submit" class="btn btn-primary btn-lg" id="submit" data-busy="Registrando…"><span id="submit-label" th:text="${@fmt.recordLabel(form.type)}">Registrar saída</span><span class="kbd" aria-hidden="true">Ctrl ↵</span></button>
+      </div>
     </form>
 
     <datalist id="item-names">
       <option th:each="i : ${items}" th:value="${i.name()}" th:label="${@fmt.qtyUnit(i.balance(), i.unit())}"></option>
     </datalist>
     <script th:inline="javascript">window.vestigiumItems = /*[[${itemData}]]*/ [];</script>
-  </section>
-
-  <aside class="side">
-    <h2>Últimos lançamentos</h2>
-    <p th:if="${#lists.isEmpty(recent)}" class="muted">Nada lançado ainda. Os lançamentos aparecem aqui para você conferir.</p>
-    <table th:unless="${#lists.isEmpty(recent)}">
-      <tbody>
-      <tr th:each="r : ${recent}" th:classappend="${r.reversed()} ? 'reversed'">
-        <td>
-          <a th:href="@{/itens/{id}(id=${r.itemId().value()})}" th:text="${r.itemName()}">Bota</a>
-          <span class="detail">
-            <span class="mv" th:classappend="${@fmt.tone(r.type(), r.delta())}" th:text="${@fmt.type(r.type())}">Saída</span>
-            <span th:if="${r.foremanName()}" th:text="'· ' + ${r.foremanName()}">· João</span>
-          </span>
-        </td>
-        <td class="num delta" th:classappend="${@fmt.tone(r.type(), r.delta())}" th:text="${@fmt.signed(r.delta())}">−2</td>
-      </tr>
-      </tbody>
-    </table>
-  </aside>
-</main>
+  </div></main>
+</div>
 <script th:src="@{/js/movement-form.js}"></script>
 </body>
 </html>
