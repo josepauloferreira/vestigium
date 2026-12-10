@@ -96,12 +96,9 @@ if (-not (Test-Path (Join-Path $Data 'PG_VERSION'))) {
     if ($LASTEXITCODE -ne 0) { throw 'Falha ao criar o banco (initdb)' }
   } finally { Remove-Item $pwFile -ErrorAction SilentlyContinue }
   Add-Content (Join-Path $Data 'postgresql.conf') "`nport = $DbPort`nlisten_addresses = 'localhost'"
-  Start-Postgres
-  $env:PGPASSWORD = Read-EnvValue 'DB_PASSWORD'
-  & (Join-Path $PgBin 'createdb.exe') -h 127.0.0.1 -p $DbPort -U vestigium vestigium
-  Remove-Item Env:\PGPASSWORD
-  if ($LASTEXITCODE -ne 0) { throw 'Falha ao criar o banco vestigium' }
 }
+Start-Postgres
+Initialize-Database
 
 # 5. Start with Windows: a shortcut in the user's Startup folder.
 $startup = [Environment]::GetFolderPath('Startup')
