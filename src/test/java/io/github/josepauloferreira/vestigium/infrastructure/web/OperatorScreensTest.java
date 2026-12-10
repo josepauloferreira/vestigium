@@ -242,6 +242,71 @@ class OperatorScreensTest {
   }
 
   @Test
+  void reportsShowTheMonthForBothRolesAndDownloadAsExcel() throws Exception {
+    mvc.perform(record("ENTRY", "10").param("lines[0].unitPrice", "4,00"))
+        .andExpect(status().is3xxRedirection());
+    mvc.perform(record("EXIT", "3").param("foremanId", foremanId.toString()))
+        .andExpect(status().is3xxRedirection());
+
+    // record() dates movements on 2026-12-01; a fixed range keeps the test independent of today.
+    mvc.perform(
+            get("/relatorios")
+                .param("periodo", "intervalo")
+                .param("de", "2026-12-01")
+                .param("ate", "2026-12-31")
+                .with(VIEWER))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("Consumo por item")))
+        .andExpect(content().string(containsString(itemName)))
+        .andExpect(content().string(containsString("Maria")))
+        .andExpect(content().string(containsString("Curva ABC do gasto")));
+    for (String period : new String[] {"mes-anterior", "30d", "90d", "ano"}) {
+      mvc.perform(get("/relatorios").param("periodo", period).with(OPERATOR))
+          .andExpect(status().isOk());
+    }
+    mvc.perform(
+            get("/relatorios")
+                .param("periodo", "intervalo")
+                .param("de", "x")
+                .param("ate", "2026-12-01")
+                .with(OPERATOR))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("Data de início inválida")));
+
+    byte[] xlsx =
+        mvc.perform(
+                get("/relatorios.xlsx")
+                    .param("periodo", "intervalo")
+                    .param("de", "2026-12-01")
+                    .param("ate", "2026-12-31")
+                    .with(VIEWER))
+            .andExpect(status().isOk())
+            .andExpect(
+                org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                    .string("Content-Disposition", containsString(".xlsx")))
+            .andReturn()
+            .getResponse()
+            .getContentAsByteArray();
+    try (var workbook =
+        new org.dhatim.fastexcel.reader.ReadableWorkbook(new java.io.ByteArrayInputStream(xlsx))) {
+      assertThat(workbook.getSheets().map(org.dhatim.fastexcel.reader.Sheet::getName))
+          .containsExactly(
+              "Resumo",
+              "Itens",
+              "Encarregados",
+              "Categorias",
+              "Curva ABC",
+              "Ajustes",
+              "Estoque parado");
+      var items = workbook.getSheets().toList().get(1).read();
+      var row =
+          items.stream().filter(r -> itemName.equals(r.getCellText(0))).findFirst().orElseThrow();
+      assertThat(row.getCellAsNumber(3)).contains(java.math.BigDecimal.ONE);
+      assertThat(row.getCellAsNumber(14).orElseThrow()).isEqualByComparingTo("12");
+    }
+  }
+
+  @Test
   void importPreviewThenConfirm() throws Exception {
     String boots = "BOTA IMPORTADA " + UUID.randomUUID().toString().substring(0, 8);
     byte[] xlsx =
@@ -292,6 +357,8 @@ class OperatorScreensTest {
           "/itens/minimos",
           "/itens/minimos?categoria=x",
           "/inicio",
+          "/relatorios",
+          "/relatorios?todos=true",
           "/movimentos",
           "/movimentos?tipo=EXIT&de=2026-01-01&ate=2026-12-31&pagina=1",
           "/encarregados/" + foremanId

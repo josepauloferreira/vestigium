@@ -69,6 +69,7 @@ Pages are server-rendered (Thymeleaf + Pico CSS), in Brazilian Portuguese:
 - **Estoque mínimo**: one table to type the minimum of many items at once (operator).
 - **Item**: balance, minimum and full history, newest first, with the balance after each line. Reversed movements are struck through; the operator can reverse a movement and change the minimum from here. Catalog changes (today: the minimum) are listed with who changed what, when, and the values before and after.
 - **Lançar**: one form for exit, entry, return, adjustment and initial stock, with several item lines. Numbers use a comma for decimals (`1,5`); a dot is rejected rather than guessed. When an exit is short, the page shows the missing quantity and a link that opens a prefilled adjustment.
+- **Relatórios** (both logins): a period dashboard (this month, last month, 30/90 days, this year or any range) with headline figures compared to the previous period; consumption per item (withdrawals, share, net out, turnover, value, ABC class, days of cover); withdrawals per foreman and per category; the ABC curve of spending; losses and adjustments; idle stock. "Baixar Excel" downloads the same data as an .xlsx with one sheet per table. Only live movements count: a reversed exit is not consumption. Values use the weighted average of the entry and opening prices; items without a price are counted and named, never valued at zero.
 - **Encarregados**: list and register foremen.
 - **Importar planilha**: upload an `.xlsx` of counted stock. Each row becomes an item (when new) with its `INITIAL_STOCK` at the count date.
   - Columns are found by header: item (`Item`/`Descrição`/`Nome`), unit (`Unidade`/`Medida`), quantity, and optionally category and unit price.
@@ -92,4 +93,4 @@ Tests run against a real PostgreSQL started by Testcontainers, so Docker must be
 
 ## Status
 
-Movements, rules, screens, login, spreadsheet import, the Windows kit and minimum stock are implemented. The reports dashboard with Excel export is next.
+Movements, rules, screens, login, spreadsheet import, the Windows kit and minimum stock are implemented. The reports dashboard with Excel export is implemented; rotating counts are next.
